@@ -1,0 +1,192 @@
+import { invisible } from "./data/invisible.ts";
+import { partsOf, type Parts } from "./parts.ts";
+import type { Report } from "./problem.ts";
+import { textOf } from "./text.ts";
+import type { Block, Row } from "./tree.ts";
+
+// The rule on hidden text at the end of section 4: no three invisible
+// characters in a row, and no tag character that is not in the emoji of a flag.
+
+/** Section 4: a word or an emoji may need this many invisible characters in a row, and no more. */
+const MOST_IN_A_ROW = 2;
+
+/** The character that the emoji of a flag starts with, and the one that ends it. */
+const BLACK_FLAG = 0x1f3f4;
+const CANCEL_TAG = 0xe007f;
+
+/** Invisible characters in a row that are hidden text. */
+interface Stretch {
+  start: number;
+  end: number;
+  count: number;
+  hasTag: boolean;
+}
+
+/**
+ * Reports hidden text in the file as it is written (section 4), each stretch
+ * of it on its line, and gives back the stretches that there are.
+ */
+export function checkSourceForHiddenText(source: string, report: Report): ReadonlySet<string> {
+  const written = new Set<string>();
+  let line = 1;
+  let counted = 0;
+  for (const stretch of hiddenIn(source)) {
+    line += lineFeedsIn(source, counted, stretch.start);
+    counted = stretch.start;
+    report(line, "hidden-text", messageFor("This line", stretch));
+    written.add(source.slice(stretch.start, stretch.end));
+  }
+  return written;
+}
+
+/** Checks a text that is on this line, or starts there. The name of the text is for the message. */
+type Check = (text: string, line: number, name: string) => void;
+
+/**
+ * Reports hidden text in the text of the blocks as it is read (section 4).
+ *
+ * One place in the file is one error, and `written` are the stretches that the
+ * file has as it is written. So only those are reported that do not stand in it
+ * so: a character is written by its number, or there is markup between two.
+ */
+export function checkBlocksForHiddenText(
+  blocks: readonly Block[],
+  written: ReadonlySet<string>,
+  report: Report,
+): void {
+  const check: Check = (text, line, name) => {
+    for (const stretch of hiddenIn(text)) {
+      if (written.has(text.slice(stretch.start, stretch.end))) continue;
+      report(line, "hidden-text", messageFor(name, stretch));
+    }
+  };
+  const parts = partsOf(blocks);
+  for (const block of parts.blocks) checkBlock(block, check);
+  checkLinks(parts.links, check);
+}
+
+function checkBlock(block: Block, check: Check): void {
+  switch (block.type) {
+    case "paragraph":
+    case "heading":
+      check(textOf(block.content), block.line, `The text of this ${block.type}`);
+      break;
+    case "code":
+      check(block.info, block.line, "The info string of this code block");
+      break;
+    case "table":
+      for (const row of [...block.head, ...block.rows]) checkCells(row, check);
+      break;
+  }
+}
+
+function checkCells({ cells, line }: Row, check: Check): void {
+  for (const [index, cell] of cells.entries()) {
+    if (Array.isArray(cell)) check(textOf(cell), line, `The text of cell ${index + 1}`);
+  }
+}
+
+/**
+ * Checks the targets, the titles and the alternative texts. Links with the
+ * same target or title can have it from one definition, which is one place, so
+ * that the first of them has the error.
+ */
+function checkLinks(links: Parts["links"], check: Check): void {
+  const checked = new Set<string>();
+  const checkOnce: Check = (text, line, name) => {
+    if (checked.has(text)) return;
+    checked.add(text);
+    check(text, line, name);
+  };
+  for (const { part, line } of links) {
+    const owner = part.type === "link" ? "a link" : "an image";
+    checkOnce(part.target, line, `The target of ${owner}`);
+    if (part.title !== undefined) checkOnce(part.title, line, `The title of ${owner}`);
+    if (part.type === "image") check(part.alt, line, `The alternative text of ${owner}`);
+  }
+}
+
+function messageFor(place: string, { count, hasTag }: Stretch): string {
+  const found = hasTag
+    ? "a tag character that is not in the emoji of a flag"
+    : `${count} invisible characters in a row`;
+  return `${place} has ${found}, which a program reads and a person does not see.`;
+}
+
+/** Every stretch of hidden text, from the first to the last. */
+function* hiddenIn(text: string): Generator<Stretch> {
+  let at = 0;
+  while (at < text.length) {
+    if (isInvisible(text.codePointAt(at) ?? 0)) {
+      const stretch = invisibleFrom(text, at);
+      if (stretch.hasTag || stretch.count > MOST_IN_A_ROW) yield stretch;
+      at = stretch.end;
+    } else {
+      at = endOfVisible(text, at);
+    }
+  }
+}
+
+/** The invisible characters in a row that start here. */
+function invisibleFrom(text: string, start: number): Stretch {
+  const stretch = { start, end: start, count: 0, hasTag: false };
+  for (let next = text.codePointAt(start); next !== undefined && isInvisible(next);) {
+    stretch.count++;
+    stretch.hasTag ||= isTag(next);
+    stretch.end += lengthOf(next);
+    next = text.codePointAt(stretch.end);
+  }
+  return stretch;
+}
+
+/** Where the character ends that starts here. The emoji of a flag is taken with its tag characters. */
+function endOfVisible(text: string, start: number): number {
+  const character = text.codePointAt(start) ?? 0;
+  const end = start + lengthOf(character);
+  return character === BLACK_FLAG ? endOfFlag(text, end) : end;
+}
+
+/**
+ * Where the emoji of a flag ends, from after its first character on. The tag
+ * characters in it are three to seven that stand for small letters or digits,
+ * and U+E007F. Without them the first character is an emoji of its own.
+ */
+function endOfFlag(text: string, start: number): number {
+  let end = start;
+  let count = 0;
+  while (isTagOfLetterOrDigit(text.codePointAt(end) ?? 0)) {
+    end += 2;
+    count++;
+  }
+  const isFlag = count >= 3 && count <= 7 && text.codePointAt(end) === CANCEL_TAG;
+  return isFlag ? end + 2 : start;
+}
+
+function isInvisible(character: number): boolean {
+  // The ranges are in order, so the first that does not end before the character decides.
+  for (const [first, last] of invisible) if (character <= last) return character >= first;
+  return false;
+}
+
+function isTag(character: number): boolean {
+  return character >= 0xe0000 && character <= CANCEL_TAG;
+}
+
+/** A tag character stands for the ASCII character whose number is less by 0xE0000. */
+function isTagOfLetterOrDigit(character: number): boolean {
+  return (
+    (character >= 0xe0030 && character <= 0xe0039) || (character >= 0xe0061 && character <= 0xe007a)
+  );
+}
+
+/** How many units of UTF-16 the character takes. */
+function lengthOf(character: number): number {
+  return character > 0xffff ? 2 : 1;
+}
+
+/** It looks no further than `to`: there can be many places in one long line. */
+function lineFeedsIn(text: string, from: number, to: number): number {
+  let count = 0;
+  for (let at = from; at < to; at++) if (text.charCodeAt(at) === 0x0a) count++;
+  return count;
+}
