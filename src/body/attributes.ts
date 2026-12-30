@@ -1,0 +1,127 @@
+import type { Attributes } from "../tree.ts";
+import { isAsciiDigit, isAsciiLetter, isSpaceOrTab, skipSpaces } from "./characters.ts";
+
+/** An attribute block, and where it ends: after its closing brace. */
+export interface AttributeBlock {
+  attributes: Attributes;
+  end: number;
+}
+
+/**
+ * Reads the attribute block that starts with the brace at `at` (section
+ * 3.2). Gives nothing if what stands there is not valid attribute syntax,
+ * and so is text.
+ *
+ * A block may be empty. Its parts come in any order, with spaces or tabs
+ * between two of them, and there may be some before the first and after the
+ * last. The specification does not say this yet.
+ */
+export function readAttributes(text: string, at: number): AttributeBlock | undefined {
+  if (text[at] !== "{") return undefined;
+  const ids: string[] = [];
+  const classes: string[] = [];
+  const values = new Map<string, string>();
+  let next = skipSpaces(text, at + 1);
+  while (text[next] !== "}") {
+    const mark = text[next];
+    if (mark === "#" || mark === ".") {
+      const end = endOfName(text, next + 1);
+      if (end === next + 1) return undefined;
+      (mark === "#" ? ids : classes).push(text.slice(next + 1, end));
+      next = end;
+    } else {
+      const entry = readEntry(text, next);
+      if (entry === undefined || values.has(entry.key)) return undefined;
+      values.set(entry.key, entry.value);
+      next = entry.end;
+    }
+    if (text[next] !== "}" && !isSpaceOrTab(text.charCodeAt(next))) return undefined;
+    next = skipSpaces(text, next);
+  }
+  if (ids.length > 1) return undefined;
+  const attributes: Attributes = {};
+  if (ids[0] !== undefined) attributes.id = ids[0];
+  if (classes.length > 0) attributes.classes = classes;
+  if (values.size > 0) attributes.attrs = Object.fromEntries(values);
+  return { attributes, end: next + 1 };
+}
+
+/**
+ * Reads the attribute block at `at` if there is one and nothing but spaces
+ * and tabs follows it.
+ */
+export function readLastAttributes(text: string, at: number): Attributes | undefined {
+  const block = readAttributes(text, at);
+  const isLast = block !== undefined && skipSpaces(text, block.end) === text.length;
+  return isLast ? block.attributes : undefined;
+}
+
+function readEntry(
+  text: string,
+  at: number,
+): { key: string; value: string; end: number } | undefined {
+  const equals = endOfKey(text, at);
+  if (equals === at || text[equals] !== "=") return undefined;
+  const key = text.slice(at, equals);
+  if (text[equals + 1] === '"') {
+    const quoted = readQuoted(text, equals + 2);
+    return quoted === undefined ? undefined : { key, ...quoted };
+  }
+  // A value with nothing in it needs its quotes. The specification does not say this yet.
+  const end = endOfValue(text, equals + 1);
+  return end === equals + 1 ? undefined : { key, value: text.slice(equals + 1, end), end };
+}
+
+/**
+ * Where an id or a class ends that starts at `at`. It holds letters and digits
+ * of ASCII, `_`, `:` and `-`. The specification does not say this yet.
+ */
+function endOfName(text: string, at: number): number {
+  let end = at;
+  while (isOfKey(text.charCodeAt(end)) || text[end] === ":") end++;
+  return end;
+}
+
+/**
+ * Where a key ends that starts at `at`. It is a letter of ASCII, and then
+ * letters and digits of ASCII, `_` and `-`.
+ * The specification does not say this yet.
+ */
+function endOfKey(text: string, at: number): number {
+  if (!isAsciiLetter(text.charCodeAt(at))) return at;
+  let end = at + 1;
+  while (isOfKey(text.charCodeAt(end))) end++;
+  return end;
+}
+
+function isOfKey(code: number): boolean {
+  return isAsciiLetter(code) || isAsciiDigit(code) || code === 0x5f || code === 0x2d;
+}
+
+/**
+ * Where a value ends that starts at `at` and has no quotes around it. It holds
+ * no spaces, quotes or braces (section 3.2). An apostrophe is no quote, and is
+ * a character of the value. The specification does not say this yet.
+ */
+function endOfValue(text: string, at: number): number {
+  let end = at;
+  while (end < text.length && !noValueHolds.has(text[end] ?? "")) end++;
+  return end;
+}
+
+const noValueHolds = new Set([" ", "\t", "\n", '"', "{", "}"]);
+
+/** Reads a quoted value whose first character is at `at`. */
+function readQuoted(text: string, at: number): { value: string; end: number } | undefined {
+  let value = "";
+  let start = at;
+  for (let next = at; next < text.length && text[next] !== "\n"; next++) {
+    if (text[next] === '"') return { value: value + text.slice(start, next), end: next + 1 };
+    if (text[next] === "\\" && (text[next + 1] === '"' || text[next + 1] === "\\")) {
+      value += text.slice(start, next);
+      next++;
+      start = next;
+    }
+  }
+  return undefined;
+}

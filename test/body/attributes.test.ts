@@ -1,0 +1,144 @@
+import { describe, expect, test } from "bun:test";
+import { readAttributes } from "../../src/body/attributes.ts";
+import type { Attributes } from "../../src/tree.ts";
+import { blocksOf, having, heading, paragraph } from "./trees.ts";
+
+// Attribute blocks, by section 3.2.
+
+function attributesOf(text: string): Attributes | undefined {
+  return readAttributes(text, 0)?.attributes;
+}
+
+describe("an attribute block", () => {
+  test("gives an id, classes and values", () => {
+    expect(attributesOf('{#id .class key=value other="quoted value"}')).toEqual({
+      id: "id",
+      classes: ["class"],
+      attrs: { key: "value", other: "quoted value" },
+    });
+  });
+
+  test("has its parts in any order, and any number of classes", () => {
+    expect(attributesOf("{a=1 .b #c .d e=2}")).toEqual({
+      id: "c",
+      classes: ["b", "d"],
+      attrs: { a: "1", e: "2" },
+    });
+  });
+
+  test("leaves out what it has nothing of", () => {
+    expect(Object.keys(attributesOf("{#a}") ?? {})).toEqual(["id"]);
+    expect(Object.keys(attributesOf("{.a}") ?? {})).toEqual(["classes"]);
+    expect(Object.keys(attributesOf("{a=b}") ?? {})).toEqual(["attrs"]);
+    expect(attributesOf("{}")).toEqual({});
+  });
+
+  test("may have spaces and tabs around its parts", () => {
+    expect(attributesOf("{ #a \t .b  }")).toEqual({ id: "a", classes: ["b"] });
+  });
+
+  test("has at most one id", () => {
+    expect(attributesOf("{#a #b}")).toBeUndefined();
+  });
+
+  test("has each key once", () => {
+    expect(attributesOf("{a=1 a=1}")).toBeUndefined();
+    expect(attributesOf("{a=1 A=1}")).toEqual({ attrs: { a: "1", A: "1" } });
+  });
+
+  test("has no spaces, quotes or braces in a value with no quotes around it", () => {
+    expect(attributesOf("{a=b c}")).toBeUndefined();
+    expect(attributesOf('{a=b"c"}')).toBeUndefined();
+    expect(attributesOf("{a={b}")).toBeUndefined();
+    expect(attributesOf("{a=x:/?=#.é}")).toEqual({ attrs: { a: "x:/?=#.é" } });
+  });
+
+  test("may have an apostrophe in such a value, which is no quote", () => {
+    expect(attributesOf("{by=O'Brien}")).toEqual({ attrs: { by: "O'Brien" } });
+    expect(attributesOf("{by='Sam'}")).toEqual({ attrs: { by: "'Sam'" } });
+    expect(attributesOf("{by='Sam Doe'}")).toBeUndefined();
+  });
+
+  test('reads `\\"` and `\\\\` in a quoted value as escapes, and no other', () => {
+    expect(attributesOf('{a="b \\"c\\" \\\\ \\d"}')).toEqual({ attrs: { a: 'b "c" \\ \\d' } });
+    expect(attributesOf('{a="b\\\\"}')).toEqual({ attrs: { a: "b\\" } });
+    expect(attributesOf('{a="b\\"}')).toBeUndefined();
+  });
+
+  test("may have an empty value between quotes, and none without them", () => {
+    expect(attributesOf('{a=""}')).toEqual({ attrs: { a: "" } });
+    expect(attributesOf("{a=}")).toBeUndefined();
+    expect(attributesOf("{a= b=c}")).toBeUndefined();
+  });
+
+  test("ends at the first closing brace outside a quoted value", () => {
+    expect(readAttributes('{a="}"}}', 0)).toEqual({ attributes: { attrs: { a: "}" } }, end: 7 });
+  });
+
+  test("is on one line", () => {
+    expect(attributesOf("{a=b\nc=d}")).toBeUndefined();
+    expect(attributesOf('{a="b\nc"}')).toBeUndefined();
+  });
+
+  test("has nothing else in it", () => {
+    for (const text of ["{a}", "{#}", "{.}", "{=a}", '{"a"}', "{a = b}", "{a,b}", "{# a}"]) {
+      expect(attributesOf(text), text).toBeUndefined();
+    }
+  });
+
+  test("has an id and classes of letters and digits of ASCII, `_`, `:` and `-`", () => {
+    expect(attributesOf("{#Az09_:- .-:_90zA .1}")).toEqual({
+      id: "Az09_:-",
+      classes: ["-:_90zA", "1"],
+    });
+    for (const text of [
+      "{#a.b}",
+      "{.a.b}",
+      "{.a#b}",
+      "{#é}",
+      "{.aé}",
+      "{#a/b}",
+      "{.a=b}",
+      "{#a'}",
+    ]) {
+      expect(attributesOf(text), text).toBeUndefined();
+    }
+  });
+
+  test("has keys of letters and digits of ASCII, `_` and `-`, with a letter first", () => {
+    expect(attributesOf("{aZ09_-=1 B=2}")).toEqual({ attrs: { "aZ09_-": "1", B: "2" } });
+    for (const text of ["{Ä=1}", "{aé=1}", "{a:b=c}", "{a.b=c}", "{1a=b}", "{_a=b}", "{-a=b}"]) {
+      expect(attributesOf(text), text).toBeUndefined();
+    }
+  });
+
+  test("is text with anything else in it", () => {
+    for (const block of ["{#a.b}", "{Ä=1}", "{a:b=c}", "{a=}"]) {
+      expect(blocksOf(`# A ${block}`), block).toEqual([heading(1, 1, `A ${block}`)]);
+      expect(blocksOf(`:: a ${block}`), block).toEqual([paragraph(1, `:: a ${block}`)]);
+    }
+    expect(blocksOf("# A {}", "# B {by=O'Brien}")).toEqual([
+      heading(1, 1, "A"),
+      having(heading(2, 1, "B"), { attrs: { by: "O'Brien" } }),
+    ]);
+  });
+
+  test("has a space between two parts", () => {
+    expect(attributesOf('{a="b"c="d"}')).toBeUndefined();
+    expect(attributesOf('{a="b"#c}')).toBeUndefined();
+  });
+
+  test("has its closing brace", () => {
+    expect(attributesOf("{#a")).toBeUndefined();
+    expect(attributesOf('{a="b')).toBeUndefined();
+    expect(attributesOf("{")).toBeUndefined();
+  });
+
+  test("may have a key that is the name of a part of every object", () => {
+    const attributes = attributesOf("{constructor=a toString=b}");
+    expect(Object.entries(attributes?.attrs ?? {})).toEqual([
+      ["constructor", "a"],
+      ["toString", "b"],
+    ]);
+  });
+});
