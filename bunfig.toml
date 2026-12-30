@@ -1,0 +1,12 @@
+[install]
+# The one package is TypeScript, for the types. A version is taken once it is
+# at least 7 days old, and is written as an exact version.
+minimumReleaseAge = 604800 # seconds
+exact = true
+
+[fmt]
+printWidth = 100
+# spec/: a repository of its own.
+# *.md: laid out by hand.
+# src/data/: written by the programs in tools/.
+ignorePatterns = ["spec/**", "**/*.md", "src/data/**", "test/commonmark/**", ".claude/**"]
