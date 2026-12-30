@@ -82,3 +82,10 @@ not be used in advertising or otherwise to promote the sale, use or other
 dealings in these Data Files or Software without prior written
 authorization of the copyright holder.
 ```
+
+## The examples of CommonMark and of GitHub
+
+The tests compare what the package reads with two sets of examples. Both are under the [Creative Commons Attribution-ShareAlike 4.0 International License](https://creativecommons.org/licenses/by-sa/4.0/), and no program that uses the package has them in it.
+
+- [`test/commonmark/spec.json`](test/commonmark/spec.json) holds the examples of the [CommonMark Spec](https://spec.commonmark.org/0.31.2/) 0.31.2 by John MacFarlane, unchanged.
+- [`test/commonmark/gfm.json`](test/commonmark/gfm.json) holds the examples of tables, struck text and task lists of the [GitHub Flavored Markdown Spec](https://github.github.com/gfm/) 0.29. It has the form of the other file.
