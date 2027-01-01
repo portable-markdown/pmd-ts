@@ -97,16 +97,16 @@ function isAssetId(text: string): boolean {
 }
 
 /**
- * A media type is a type and a subtype, each written as RFC 6838 says in its
- * section 4.2, with letters of either case and with no parameters. Whether
- * there is such a type is not checked.
- * The specification does not say this yet.
+ * A media type is two names with a slash between them (section 2.2). Each is
+ * written as RFC 6838 says in its section 4.2: with 127 characters at most, of
+ * which the first is a letter or a digit. Whether there is such a type is not
+ * checked.
  */
 function isMediaType(text: string): boolean {
   const names = text.split("/");
   return (
     names.length === 2 &&
-    names.every((name) => /^[A-Za-z0-9]/.test(name) && !/[^A-Za-z0-9!#$&^_.+-]/.test(name))
+    names.every((name) => /^[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]{0,126}$/.test(name))
   );
 }
 

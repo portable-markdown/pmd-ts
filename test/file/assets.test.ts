@@ -65,6 +65,18 @@ describe("the marker of an asset (section 2.2)", () => {
     },
   );
 
+  test("a media type is two names of up to 127 characters, each with a letter or a digit first", () => {
+    const errorsFor = (mediaType: string) =>
+      errorsIn(fileWith({ after: `%PMD:asset a ${mediaType} utf8\n` }));
+    const longest = "a".repeat(127);
+    for (const mediaType of ["IMAGE/Png", "3/0", "a/b!#$&^_.+-c", `${longest}/${longest}`]) {
+      expect(errorsFor(mediaType), mediaType).toEqual([]);
+    }
+    for (const mediaType of [`${longest}a/b`, `a/${longest}b`, "+a/b", "a/.b"]) {
+      expect(errorsFor(mediaType), mediaType).toEqual(["4 bad-asset"]);
+    }
+  });
+
   test("two assets with one id are an error, and the id gives the first", () => {
     const source = fileWith({
       after: "%PMD:asset a a/b utf8\n1\n%PMD:asset b a/b utf8\n%PMD:asset a a/b utf8\n2\n",
