@@ -223,7 +223,6 @@ describe("a number", () => {
       `anchor 0 -${number} a`,
       `rect 0 0 ${number} 0 000000`,
       `font 0 ${number} 000000`,
-      `font 0 1 000000 tnum=${number}`,
       `block ${number}`,
       `block 1 ${number}`,
       `marker ${number}`,
@@ -441,6 +440,20 @@ describe("a font", () => {
     for (const feature of ["tnum", "tnum=", "tnum=-1", "tnum=on", "num=1", "tnums=1", "=1"]) {
       expect(withFeature(feature)).toEqual([1]);
     }
+  });
+
+  test("has features of at most 4294967295, as many as 32 bits can hold", () => {
+    const withValue = (value: string): number[] => errorsOnPage(`font 0 1 000000 salt=${value}`);
+    for (const value of ["0", "999999999", "4294967295"]) expect(withValue(value)).toEqual([]);
+    for (const value of ["4294967296", "9999999999", "9".repeat(15), "9".repeat(400), "01"]) {
+      expect(withValue(value)).toEqual([1]);
+    }
+    expect(problemsIn("version 1", "page 1 1 1", "font 0 1 000000 salt=4294967296")[0]).toEqual({
+      line: 4,
+      code: "bad-layout",
+      message:
+        "The feature in this `font` record is a tag of four characters, `=` and a whole number from 0 to 4294967295, such as `tnum=1`, and not `salt=4294967296`.",
+    });
   });
 
   test("has a tag of any four characters of ASCII that can be seen, or a space", () => {

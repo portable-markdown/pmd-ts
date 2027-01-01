@@ -9,6 +9,9 @@ import { quoted } from "../quoted.ts";
  */
 const MAXIMAL_DIGITS = 15;
 
+/** The largest value of a feature (section 10.1 of `LAYOUT.md`). */
+const MAXIMAL_FEATURE = 4294967295;
+
 /** A kind of value in a record, by section 10.1 of `LAYOUT.md`. */
 interface Kind {
   isWritten: (text: string) => boolean;
@@ -79,7 +82,7 @@ const KINDS = {
   },
   feature: {
     isWritten: isFeature,
-    how: "a tag of four characters, `=` and a whole number, such as `tnum=1`",
+    how: `a tag of four characters, \`=\` and a whole number from 0 to ${MAXIMAL_FEATURE}, such as \`tnum=1\``,
   },
   line: {
     isWritten: (text) => isNumber(text) && text !== "0",
@@ -182,12 +185,14 @@ function writtenForm(name: string, { values, last, repeated }: Form): string {
 /**
  * Whether a word is a feature, `<tag>=<value>` (section 10.1 of `LAYOUT.md`).
  * The tag has four characters from U+0020 to U+007E, and a space and a
- * backslash in it are written as in any word. The value is a whole number.
- * The specification does not say this yet.
+ * backslash in it are written as in any word. The value is a whole number from
+ * 0 to 4294967295.
  */
 function isFeature(text: string): boolean {
   if (!WORD.isWritten(text)) return false;
   const word = text.replace(/\\[s\\]/g, (written) => (written === "\\s" ? " " : "\\"));
   const tag = word.slice(0, 4);
-  return tag.length === 4 && !/[^ -~]/.test(tag) && word[4] === "=" && isNumber(word.slice(5));
+  const value = word.slice(5);
+  const isTag = tag.length === 4 && !/[^ -~]/.test(tag) && word[4] === "=";
+  return isTag && isNumber(value) && Number(value) <= MAXIMAL_FEATURE;
 }
