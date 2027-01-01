@@ -57,6 +57,12 @@ const WORD: Kind = {
   how: "text in which a space is written `\\s` and a backslash `\\\\`",
 };
 
+/** A target is a word with no control character in it, and a tab is one (section 6.10 of `LAYOUT.md`). */
+const TARGET: Kind = {
+  isWritten: (text) => WORD.isWritten(text) && !/[\u0000-\u001f\u007f-\u009f]/.test(text),
+  how: "text with no control character, in which a space is written `\\s` and a backslash `\\\\`",
+};
+
 /** The values of records, by the names that section 10.1 of `LAYOUT.md` gives them. */
 const KINDS = {
   x: PLACE,
@@ -72,7 +78,7 @@ const KINDS = {
   id: WORD,
   name: WORD,
   value: WORD,
-  target: WORD,
+  target: TARGET,
   word: WORD,
   // Whether a label is the right one takes the style to know.
   label: WORD,

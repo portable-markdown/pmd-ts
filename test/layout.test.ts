@@ -301,6 +301,27 @@ test("a word has a space as `\\s` and a backslash as `\\\\`, and no other escape
   }
 });
 
+test("the target of a link holds no control character, and another word may hold a tab", () => {
+  const link = (target: string): string => `link 0 0 1 1 ${target}`;
+  const allowed = ["#a", "a\\sb", "a\\\\b", "\u{65E5}", "a\u{A0}b", "a\u{AD}b", "a\u{200B}b"];
+  expect(errorsOnPage(...allowed.map(link))).toEqual([]);
+  for (const code of [0x01, 0x08, 0x09, 0x0b, 0x1b, 0x1f, 0x7f, 0x80, 0x85, 0x9f]) {
+    const character = String.fromCharCode(code);
+    for (const target of [character, `#a${character}`, `${character}b`]) {
+      expect(errorsOnPage(link(target))).toEqual([1]);
+    }
+  }
+  expect(errorsOnPage("font 0 1 000000", "text 0 0 a\tb", "anchor 0 0 \t")).toEqual([]);
+  expect(problemsIn("version 1", "page 1 1 1", link("a\u{1B}b"))).toEqual([
+    {
+      line: 4,
+      code: "bad-layout",
+      message:
+        "The target in this `link` record is text with no control character, in which a space is written `\\s` and a backslash `\\\\`, and not `a\u{FFFD}b`.",
+    },
+  ]);
+});
+
 describe("the faces", () => {
   const page = "page 1 1 1";
 
