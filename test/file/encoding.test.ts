@@ -60,14 +60,15 @@ describe("encoding (section 1)", () => {
 
   test("a first line with bytes that are not UTF-8 or with hidden text has one error", () => {
     expect(errorsIn(withBrokenBytes(FILE.replace("\n", "ÿ\n")))).toEqual(["1 bad-header"]);
-    expect(errorsIn(FILE.replace("\n", "\u{200B}\u{200B}\u{200B}\n"))).toEqual(["1 hidden-text"]);
+    for (const hidden of ["\u{200B}\u{200B}\u{200B}", "\u001B"]) {
+      expect(errorsIn(FILE.replace("\n", `${hidden}\n`))).toEqual(["1 hidden-text"]);
+      expect(errorsIn(`%PMD-0.1${hidden}\n`)).toEqual(["1 hidden-text"]);
+    }
   });
 
   test("a line that is not meant as the first one is a `bad-header` too", () => {
-    expect(errorsIn("# Title\u{200B}\u{200B}\u{200B}\n")).toEqual([
-      "1 hidden-text",
-      "1 bad-header",
-    ]);
+    const title = "# Title\u{200B}\u{200B}\u{200B}";
+    expect(errorsIn(FILE.replace("%PMD-0.1", title))).toEqual(["1 bad-header", "1 hidden-text"]);
     expect(errorsIn("# Title\rText\r")).toEqual(["1 carriage-return", "1 bad-header"]);
     expect(errorsIn(withBrokenBytes("# Titleÿ\n"))).toEqual(["1 bad-header"]);
   });
@@ -76,10 +77,10 @@ describe("encoding (section 1)", () => {
     expect(errorsIn(utf8(fileWith({ meta: "title: \u{FFFD}\n" })))).toEqual([]);
   });
 
-  test("other control characters are kept in an entry and in an asset", () => {
+  test("another control character is hidden text, and is kept in an entry and in an asset", () => {
     const after = "%PMD:asset a text/plain utf8\na\u0000\u001b\n";
     const source = fileWith({ meta: "title: a\u0000\u001bb\n", after });
-    expect(errorsIn(source)).toEqual([]);
+    expect(errorsIn(source)).toEqual(["3 hidden-text", "6 hidden-text"]);
     expect(read(source).document?.meta).toEqual([["title", "a\u0000\u001bb"]]);
     expect(read(source).bytes("a")).toEqual(utf8("a\u0000\u001b"));
   });
@@ -87,6 +88,11 @@ describe("encoding (section 1)", () => {
   test("a carriage return is an error wherever it stands", () => {
     expect(errorsIn(fileWith({ meta: "title: a\rb\n" }))).toEqual(["3 carriage-return"]);
     expect(errorsIn(FILE.replace("\n", "\r\n"))).toEqual(["1 carriage-return"]);
+  });
+
+  test("the control characters of one line are one error, and a carriage return is another", () => {
+    const source = fileWith({ body: "a\b\0\u001Bb\u0085\r\nb\n" });
+    expect(errorsIn(source)).toEqual(["4 carriage-return", "4 hidden-text"]);
   });
 
   test("a file whose lines end with CR LF has one error, and is read as if it had none", () => {

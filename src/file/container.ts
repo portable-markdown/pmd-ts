@@ -1,3 +1,4 @@
+import { hasHiddenText } from "../hidden.ts";
 import type { Report } from "../problem.ts";
 import { quoted } from "../quoted.ts";
 
@@ -58,8 +59,8 @@ export function argumentsOf({ rest }: Section): string[] | undefined {
 export function readVersion(source: string, report: Report): string {
   const first = source.slice(0, endOfLine(source, 0));
   const isMeant = isMeantAsFirstLine(source);
-  // A carriage return in the line has an error already, and one fault is one error.
-  if (isMeant && first.includes("\r")) return "";
+  // Hidden text and a carriage return in the line have their error, and one fault is one error.
+  if (isMeant && hasHiddenText(first)) return "";
   const version = isMeant ? first.slice(HEADER.length) : "";
   if (!isVersion(version)) {
     report(

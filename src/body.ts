@@ -22,8 +22,8 @@ export function readBody(text: string, line: number, report: Report): Block[] {
 }
 
 function linesOf(text: string): string[] {
-  // The character U+0000 is U+FFFD, as in CommonMark, and is no error.
-  // The specification does not say this yet.
+  // The character U+0000 is U+FFFD, as in CommonMark. That the file has it is
+  // an error already (section 4).
   const lines = text.replaceAll("\0", "\u{fffd}").split("\n");
   if (lines.at(-1) === "") lines.pop();
   return lines;

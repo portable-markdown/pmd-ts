@@ -56,8 +56,8 @@ function addText(content: readonly Inline[], lines: string[]): void {
 /**
  * The line with every run of spaces, tabs and line ends as one space, and
  * none at its start or its end (section 2.4). The line feed that `&#10;` gives
- * is a line end too. The carriage return that `&#13;` gives is none, and stays.
- * The specification does not say this yet.
+ * is a line end too. The carriage return that `&#13;` gives is none, and stays:
+ * it is hidden text (section 4).
  */
 function withSingleSpaces(line: string): string {
   const text = line.replace(/[ \t\n]+/g, " ");

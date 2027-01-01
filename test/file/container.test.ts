@@ -287,12 +287,16 @@ describe("the end (section 2)", () => {
 });
 
 describe("a file with no marker", () => {
-  test.each(["", "\n", "# Some Markdown\n\nWith text.\n"])(
-    "%j is no PMD file, which is one error",
-    (source) => {
-      expect(errorsIn(source)).toEqual(["1 bad-header"]);
-    },
-  );
+  test.each([
+    "",
+    "\n",
+    "# Some Markdown\n\nWith text.\n",
+    "# Some Markdown\u{200B}\u{200B}\u{200B}\n\n\u001B[1mWith text.\n",
+    // Text in UTF-16, which is UTF-8 as well if all of it is ASCII and no mark is before it.
+    "%\0P\0M\0D\0-\0" + "0\0.\0" + "1\0\n\0%\0P\0M\0D\0:\0m\0e\0t\0a\0\n\0",
+  ])("%j is no PMD file, which is one error", (source) => {
+    expect(errorsIn(source)).toEqual(["1 bad-header"]);
+  });
 
   test.each(["%PMD-0.1", "%PMD-0.1\n"])("%j stops before its sections and its end", (source) => {
     expect(errorsIn(source)).toEqual(["1 section-order", "1 missing-end"]);

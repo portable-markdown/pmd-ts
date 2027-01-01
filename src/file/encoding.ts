@@ -5,8 +5,8 @@ const BYTE_ORDER_MARK = "\u{FEFF}";
 /**
  * Checks how the characters of a file are written (section 1), and gives its
  * text as it is read. A byte order mark is a `bad-header`, and is left out.
- * A control character other than a carriage return is no error, and is kept.
- * The specification does not say this yet.
+ * Any other control character than a carriage return is kept: but for the tab
+ * and the line feed it is hidden text (section 4).
  */
 export function checkEncoding(written: string, report: Report): string {
   let text = written;

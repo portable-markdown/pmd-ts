@@ -152,6 +152,36 @@ describe("tag characters", () => {
   });
 });
 
+describe("control characters", () => {
+  test("one alone is hidden text, whichever it is but the tab and the line feed", () => {
+    const codes = Array.from({ length: 0x100 }, (_, code) => code);
+    const isHidden = (code: number): boolean =>
+      linesIn(`a${String.fromCharCode(code)}b`).length > 0;
+    // A carriage return is an error of its own, `carriage-return`.
+    expect(codes.filter((code) => code < 0x20 && !isHidden(code))).toEqual([0x09, 0x0a, 0x0d]);
+    expect(codes.filter((code) => code >= 0x20 && isHidden(code))).toEqual(
+      codes.filter((code) => code >= 0x7f && code <= 0x9f),
+    );
+  });
+
+  test("each is reported on its line", () => {
+    expect(linesIn("a\bb\n\n\0c\td\u0085")).toEqual([1, 3, 3]);
+  });
+
+  test("they are not invisible characters, and part a row of those", () => {
+    expect(linesIn(`a${space.repeat(2)}\b${space.repeat(2)}b`)).toEqual([1]);
+    expect(linesIn(`a${space.repeat(3)}\b${space.repeat(3)}b`)).toEqual([1, 1, 1]);
+  });
+
+  test("the message says what it is", () => {
+    const messages: string[] = [];
+    checkSourceForHiddenText("a\u001Bb", (_line, _code, message) => messages.push(message));
+    expect(messages).toEqual([
+      "This line has a control character, which a program reads and a person does not see.",
+    ]);
+  });
+});
+
 describe("the text of the blocks as it is read", () => {
   const hidden = text(`a${space.repeat(3)}b`);
 
@@ -332,25 +362,62 @@ describe("invisible characters that are written as character references", () => 
   });
 });
 
+describe("control characters that are written as character references", () => {
+  test("are found wherever invisible characters are", () => {
+    for (const reference of ["&#8;", "&#x1B;", "&#127;", "&#x9F;", "&#13;"]) {
+      const places = [
+        `a${reference}b`,
+        `# a${reference}b`,
+        `| a${reference}b |\n|--|`,
+        `[a](#b${reference})`,
+        `[a](#b "c${reference}")`,
+        `![a${reference}b](asset:c)`,
+        `\`\`\`sh${reference}\n\`\`\``,
+        `# a {b=${reference}}`,
+        `:: a {b="${reference}"}`,
+        `| a | {b='${reference}'}\n|--|`,
+        `a :b{c=${reference}}`,
+      ];
+      for (const place of places) expect(linesInBoth(place), place).toEqual([1]);
+    }
+  });
+
+  test("are none for a tab, a line feed and U+0000, which is read as U+FFFD", () => {
+    expect(linesInBoth('a&#9;b&#10;c&#0;d [e](#f&#9;&#10;&#0; "g&#9;&#10;&#0;")')).toEqual([]);
+  });
+
+  test("are what they look like in code, where there are no references", () => {
+    expect(linesInBoth("`&#8;`\n\n    &#8;\n")).toEqual([]);
+  });
+});
+
 describe("one place with hidden text is one error", () => {
   const three = space.repeat(3);
   const byNumber = "&#x200B;".repeat(3);
 
-  test("on its own line, if it stands in the file as it is read", () => {
-    const places = [
-      `a\nb${three}c`,
-      `# a\n# b${three}c`,
-      `| a |\n| b${three} |\n|--|`,
-      `[a\nb${three}](#c)`,
-      `[a\nb](#c${three})`,
-      `[a\nb](#c "${three}")`,
-      `![a\nb${three}](asset:c)`,
-      `a\n:b{c=${three}}`,
-      `a\n:: b {c="${three}"}`,
-      `text\n\`\`\`sh${three}\n\`\`\``,
-      `text\n\`a${three}b\``,
-    ];
-    for (const place of places) expect(linesInBoth(place), place).toEqual([2]);
+  test.each([three, "\b", "\u009F", "\0"])(
+    "on its own line, if the file has %j as it is read",
+    (row) => {
+      const places = [
+        `a\nb${row}c`,
+        `# a\n# b${row}c`,
+        `| a |\n| b${row} |\n|--|`,
+        `[a\nb${row}](#c)`,
+        `[a\nb](#c${row})`,
+        `[a\nb](<#c${row}>)`,
+        `[a\nb](#c "${row}")`,
+        `![a\nb${row}](asset:c)`,
+        `a\n:b{c=${row}}`,
+        `a\n:: b {c="${row}"}`,
+        `text\n\`\`\`sh${row}\n\`\`\``,
+        `text\n\`a${row}b\``,
+      ];
+      for (const place of places) expect(linesInBoth(place), place).toEqual([2]);
+    },
+  );
+
+  test("and none at all for a carriage return, which has its own error", () => {
+    expect(linesInBoth('a\rb [c\r\r](#d "\r")')).toEqual([]);
   });
 
   test("on the line of its definition, however many links name that", () => {

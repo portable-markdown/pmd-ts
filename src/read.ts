@@ -63,16 +63,15 @@ export function read(source: string | Uint8Array): Reading {
     problems.push({ line, code, message });
   };
   const written = typeof source === "string" ? source : decodeUtf8(source, report);
-  const hidden = checkSourceForHiddenText(written, report);
-  // Bytes that are not UTF-8 are a `bad-header` already, and hidden text in a
-  // line that is meant as the first one is the only error of that line.
-  const isFirstLineTold = problems.some(
-    ({ line, code }) => line === 1 && (code === "bad-header" || isMeantAsFirstLine(written)),
-  );
+  // Bytes that are not UTF-8 are a `bad-header` already.
+  const isFirstLineTold = problems.some(({ line }) => line === 1);
   const text = checkEncoding(written, report);
   const version = readVersion(text, isFirstLineTold ? () => {} : report);
   const sections = splitSections(text);
-  // A file with neither a first line nor a marker is no PMD file, which is one error too.
+  // A file with neither a first line nor a marker is no PMD file, which is one
+  // error too, whatever characters it has: text in UTF-16 is full of U+0000.
+  const isPmd = isMeantAsFirstLine(text) || sections.length > 0;
+  const hidden = checkSourceForHiddenText(text, isPmd ? report : () => {});
   if (version !== "" || sections.length > 0) checkSections(text, sections, report);
   const found =
     sections.length > 0

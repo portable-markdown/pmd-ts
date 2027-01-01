@@ -6,7 +6,8 @@ import { textOf } from "./text.ts";
 import type { Attributes, Block, Row } from "./tree.ts";
 
 // The rule on hidden text at the end of section 4: no three invisible
-// characters in a row, and no tag character that is not in the emoji of a flag.
+// characters in a row, no tag character that is not in the emoji of a flag, and
+// no control character but the tab and the line feed.
 
 /** Section 4: a word or an emoji may need this many invisible characters in a row, and no more. */
 const MOST_IN_A_ROW = 2;
@@ -15,29 +16,41 @@ const MOST_IN_A_ROW = 2;
 const BLACK_FLAG = 0x1f3f4;
 const CANCEL_TAG = 0xe007f;
 
-/** Invisible characters in a row that are hidden text. */
+/** Characters in a row that are hidden text. */
 interface Stretch {
   start: number;
   end: number;
   count: number;
-  hasTag: boolean;
+  /**
+   * A control character is a stretch of its own. Invisible characters in a row
+   * are a `tag` if one of them is a tag character.
+   */
+  kind: "control" | "invisible" | "tag";
 }
 
 /**
  * Reports hidden text in the file as it is written (section 4), each stretch
- * of it on its line, and gives back the stretches that there are.
+ * of it on its line, and gives back the stretches that there are. A carriage
+ * return is among them, and has an error of its own already (section 1).
  */
 export function checkSourceForHiddenText(source: string, report: Report): ReadonlySet<string> {
   const written = new Set<string>();
   let line = 1;
   let counted = 0;
   for (const stretch of hiddenIn(source)) {
+    const characters = source.slice(stretch.start, stretch.end);
+    written.add(characters);
+    if (characters === "\r") continue;
     line += lineFeedsIn(source, counted, stretch.start);
     counted = stretch.start;
     report(line, "hidden-text", messageFor("This line", stretch));
-    written.add(source.slice(stretch.start, stretch.end));
   }
   return written;
+}
+
+/** Whether a text has hidden text in it, or a carriage return. */
+export function hasHiddenText(text: string): boolean {
+  return !hiddenIn(text).next().done;
 }
 
 /** Checks a text that is on this line, or starts there. The name of the text is for the message. */
@@ -124,20 +137,26 @@ function checkLinks(links: Parts["links"], check: Check): void {
   }
 }
 
-function messageFor(place: string, { count, hasTag }: Stretch): string {
-  const found = hasTag
-    ? "a tag character that is not in the emoji of a flag"
-    : `${count} invisible characters in a row`;
-  return `${place} has ${found}, which a program reads and a person does not see.`;
+function messageFor(place: string, { count, kind }: Stretch): string {
+  const found = {
+    control: "a control character",
+    invisible: `${count} invisible characters in a row`,
+    tag: "a tag character that is not in the emoji of a flag",
+  };
+  return `${place} has ${found[kind]}, which a program reads and a person does not see.`;
 }
 
 /** Every stretch of hidden text, from the first to the last. */
 function* hiddenIn(text: string): Generator<Stretch> {
   let at = 0;
   while (at < text.length) {
-    if (isInvisible(text.codePointAt(at) ?? 0)) {
+    const character = text.codePointAt(at) ?? 0;
+    if (isControl(character)) {
+      yield { start: at, end: at + 1, count: 1, kind: "control" };
+      at++;
+    } else if (isInvisible(character)) {
       const stretch = invisibleFrom(text, at);
-      if (stretch.hasTag || stretch.count > MOST_IN_A_ROW) yield stretch;
+      if (stretch.kind === "tag" || stretch.count > MOST_IN_A_ROW) yield stretch;
       at = stretch.end;
     } else {
       at = endOfVisible(text, at);
@@ -147,10 +166,10 @@ function* hiddenIn(text: string): Generator<Stretch> {
 
 /** The invisible characters in a row that start here. */
 function invisibleFrom(text: string, start: number): Stretch {
-  const stretch = { start, end: start, count: 0, hasTag: false };
+  const stretch: Stretch = { start, end: start, count: 0, kind: "invisible" };
   for (let next = text.codePointAt(start); next !== undefined && isInvisible(next);) {
     stretch.count++;
-    stretch.hasTag ||= isTag(next);
+    if (isTag(next)) stretch.kind = "tag";
     stretch.end += lengthOf(next);
     next = text.codePointAt(stretch.end);
   }
@@ -178,6 +197,13 @@ function endOfFlag(text: string, start: number): number {
   }
   const isFlag = count >= 3 && count <= 7 && text.codePointAt(end) === CANCEL_TAG;
   return isFlag ? end + 2 : start;
+}
+
+/** U+0000 to U+001F but the tab and the line feed, and U+007F to U+009F. */
+function isControl(character: number): boolean {
+  return character < 0x20
+    ? character !== 0x09 && character !== 0x0a
+    : character >= 0x7f && character <= 0x9f;
 }
 
 function isInvisible(character: number): boolean {
