@@ -107,13 +107,22 @@ describe("emphasis, struck text, links and inline directives", () => {
       ["[b](c\\* 'd')", "[b](c\\* 'd')"],
       ["<bc:d>", "<bc:d>"],
       [":b[c]{#d}", ":b[c]{#d}"],
-      [":b{#d}", ":b{#d}"],
+      [":b[]{#d}", ":b[]{#d}"],
     ] as const) {
       const deepest = innermostInline(inlinesOf(within32(written)));
       expect(deepest.depth, written).toBe(32);
       const tooDeep = innermostInline(inlinesOf(within32(`:a[${written}]`)));
       expect(tooDeep, written).toEqual({ depth: 32, content: [{ type: "text", text }] });
     }
+  });
+
+  test("do not count if they are directives with no brackets, which hold nothing", () => {
+    const within = (depth: number, text: string): string =>
+      JSON.stringify(inlinesOf(":a[".repeat(depth) + text + "]".repeat(depth)));
+    // At the greatest depth they are what they are anywhere else.
+    expect(within(32, "b :c{#d} e")).toContain(JSON.stringify(inlinesOf("b :c{#d} e")));
+    // In marks that are too deep they are between the text that those are.
+    expect(within(40, ":c{#d}")).toContain(JSON.stringify(inlinesOf(":c{#d}")).slice(1, -1));
   });
 
   test("leave what is in marks that are too deep as inlines of what is around them", () => {

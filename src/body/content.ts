@@ -2,8 +2,8 @@ import type { Inline } from "../tree.ts";
 
 /**
  * How deep emphasis, struck text, links and inline directives may nest (section
- * 5). It is counted from the outside, once it is known what pairs with what,
- * and images do not count. The specification does not say this yet.
+ * 5). It is counted from the outside, once it is known what pairs with what.
+ * Images do not count, and neither do directives with no brackets.
  */
 const deepestNesting = 32;
 

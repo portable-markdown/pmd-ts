@@ -272,12 +272,12 @@ class InlineReader {
       this.#at = nameEnd;
       return;
     }
+    // It has no brackets and holds nothing, so it does not count for the depth
+    // of the inlines (section 5).
     const name = this.#text.slice(colon + 1, nameEnd);
-    const holds: Named = { type: "directive", name, attributes: block.attributes };
-    const line = this.#currentLine();
-    const written = this.#text.slice(colon, block.end);
-    this.#add({ type: "opening", line, written, holds, closing: "" }, block.end);
-    this.#parts.push({ type: "close" });
+    const directive: Inline = { type: "directive", name, ...block.attributes, content: [] };
+    lineOf.set(directive, this.#currentLine());
+    this.#add(directive, block.end);
   }
 
   #openBracket(written: string): void {
