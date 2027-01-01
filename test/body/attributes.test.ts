@@ -130,6 +130,54 @@ describe("an attribute block", () => {
     expect(attributesOf('{a="b\nc"}')).toBeUndefined();
   });
 
+  test("has its id by the key `id` as well", () => {
+    expect(attributesOf("{id=a}")).toEqual({ id: "a" });
+    expect(attributesOf("{.b id='größe' c=d}")).toEqual({
+      id: "größe",
+      classes: ["b"],
+      attrs: { c: "d" },
+    });
+    expect(attributesOf('{id="&#97;"}')).toEqual({ id: "a" });
+  });
+
+  test("has classes by the key `class` as well, in the order written", () => {
+    expect(attributesOf("{class=a}")).toEqual({ classes: ["a"] });
+    expect(attributesOf('{.a class="b c" .d}')).toEqual({ classes: ["a", "b", "c", "d"] });
+    expect(attributesOf('{class=" a \t b&#9;c&#10;d "}')).toEqual({
+      classes: ["a", "b", "c", "d"],
+    });
+    for (const none of ["", " ", " \t "]) expect(attributesOf(`{class="${none}"}`)).toEqual({});
+  });
+
+  test("keeps the key if its value is no id and no classes", () => {
+    for (const value of ["", "a b", "#a", "a.b", " a", "a\u{a0}"]) {
+      expect(attributesOf(`{id="${value}"}`), value).toEqual({ attrs: { id: value } });
+    }
+    for (const value of ["a,b", ".a .b", "a b!", "a\u{a0}b"]) {
+      expect(attributesOf(`{.x class="${value}" .y}`), value).toEqual({
+        classes: ["x", "y"],
+        attrs: { class: value },
+      });
+    }
+  });
+
+  test("keeps the key `id` if it has an id already, whatever comes first", () => {
+    expect(attributesOf("{#a id=b}")).toEqual({ id: "a", attrs: { id: "b" } });
+    expect(attributesOf("{id=a #a}")).toEqual({ id: "a", attrs: { id: "a" } });
+  });
+
+  test("has each of the two keys once, and in small letters", () => {
+    for (const text of ["{id=a id=b}", "{class=a class=b}", '{class="" class=""}']) {
+      expect(attributesOf(text), text).toBeUndefined();
+    }
+    expect(attributesOf("{ID=a Class=b}")).toEqual({ attrs: { ID: "a", Class: "b" } });
+  });
+
+  test("may have any number of classes in one value", () => {
+    const classes = Array.from({ length: 300_000 }, (_, number) => `c${number}`);
+    expect(attributesOf(`{class="${classes.join(" ")}"}`)?.classes).toEqual(classes);
+  });
+
   test("has nothing else in it", () => {
     for (const text of ["{a}", "{#}", "{.}", "{=a}", '{"a"}', "{a = b}", "{a,b}", "{# a}"]) {
       expect(attributesOf(text), text).toBeUndefined();

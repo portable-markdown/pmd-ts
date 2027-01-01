@@ -1,5 +1,6 @@
 import { readBody } from "./body.ts";
 import { type Assets, bytesOf, readAssets } from "./file/assets.ts";
+import { checkAttributes } from "./file/attributes.ts";
 import { checkComments } from "./file/comments.ts";
 import {
   checkSections,
@@ -13,7 +14,6 @@ import { checkEncoding } from "./file/encoding.ts";
 import { type Entry, readEntries } from "./file/entries.ts";
 import { checkForm, readFields } from "./file/form.ts";
 import { checkIds, idsOf } from "./file/ids.ts";
-import { checkLanguages } from "./file/language.ts";
 import { checkMeta } from "./file/meta.ts";
 import { checkPageReferences } from "./file/pages.ts";
 import { type Content, partsOf } from "./parts.ts";
@@ -155,7 +155,7 @@ function readContent(
   const ids = idsOf(body.parts.elements);
   checkMeta(meta, report);
   checkIds(elements, report);
-  checkLanguages(elements, report);
+  checkAttributes(elements, report);
   checkTargets(links, new Set(named.map(({ id }) => id)), ids, report);
   checkPageReferences(body.parts.directives, ids, report);
   checkForm(form, readFields(body.parts.directives, report), report);

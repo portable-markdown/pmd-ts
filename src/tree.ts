@@ -30,6 +30,7 @@ export interface Asset {
 export interface Attributes {
   id?: string;
   classes?: string[];
+  /** The other keys. `id` and `class` are among them only if their value is an error. */
   attrs?: Record<string, string>;
 }
 

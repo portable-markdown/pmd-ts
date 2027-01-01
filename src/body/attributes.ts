@@ -21,12 +21,15 @@ export interface AttributeBlock {
  *
  * A block may be empty. Its parts come in any order, with spaces or tabs
  * between two of them, and there may be some before the first and after the
- * last. The specification does not say this yet.
+ * last. `id=x` is another way to write `#x`, and `class="a b"` one to write
+ * `.a .b`. Either stays a key if it says anything else, or if there is an id
+ * already, and that is an error.
  */
 export function readAttributes(text: string, at: number): AttributeBlock | undefined {
   if (text[at] !== "{") return undefined;
   const ids: string[] = [];
   const classes: string[] = [];
+  const keys = new Set<string>();
   const values = new Map<string, string>();
   let next = skipSpaces(text, at + 1);
   while (text[next] !== "}") {
@@ -38,14 +41,23 @@ export function readAttributes(text: string, at: number): AttributeBlock | undef
       next = end;
     } else {
       const entry = readEntry(text, next);
-      if (entry === undefined || values.has(entry.key)) return undefined;
-      values.set(entry.key, entry.value);
+      if (entry === undefined || keys.has(entry.key)) return undefined;
+      const { key, value } = entry;
+      keys.add(key);
+      const given = key === "class" ? classesIn(value) : undefined;
+      if (given === undefined) values.set(key, value);
+      else for (const name of given) classes.push(name);
       next = entry.end;
     }
     if (text[next] !== "}" && !isSpaceOrTab(text.charCodeAt(next))) return undefined;
     next = skipSpaces(text, next);
   }
   if (ids.length > 1) return undefined;
+  const id = values.get("id");
+  if (id !== undefined && ids.length === 0 && isName(id)) {
+    ids.push(id);
+    values.delete("id");
+  }
   const attributes: Attributes = {};
   if (ids[0] !== undefined) attributes.id = ids[0];
   if (classes.length > 0) attributes.classes = classes;
@@ -89,6 +101,21 @@ function readEntry(
  */
 function readValue(written: string): string {
   return readEscapes(written).replaceAll("\n", " ");
+}
+
+/**
+ * The classes that the value of the key `class` gives, with spaces or tabs
+ * between them and around them, or nothing if it holds anything else (section
+ * 3.2).
+ */
+function classesIn(value: string): string[] | undefined {
+  const names = value.split(/[ \t]+/).filter((name) => name !== "");
+  return names.every(isName) ? names : undefined;
+}
+
+/** Whether a text is an id or a class. */
+function isName(text: string): boolean {
+  return text !== "" && endOfName(text, 0) === text.length;
 }
 
 /**

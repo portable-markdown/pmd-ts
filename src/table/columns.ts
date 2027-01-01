@@ -1,4 +1,5 @@
 import { isWholeNumber } from "../digits.ts";
+import { notClasses } from "../file/attributes.ts";
 import { quoted } from "../quoted.ts";
 import { readFormula, type Formula } from "../formula.ts";
 import type { Report } from "../problem.ts";
@@ -43,7 +44,7 @@ export function readColumns(lines: readonly Directive[], report: Report): Column
   return lines.map((directive) => {
     const { line, attrs = {} } = directive;
     const wrong: Wrong = (message) => report(line, "bad-column", message);
-    checkAttributes(directive, wrong);
+    checkAttributes(directive, wrong, report);
     const column: Column = {
       line,
       name: attrs.name,
@@ -72,13 +73,19 @@ export function readColumnNames(columns: readonly Column[], count: number, repor
 
 /**
  * Reports an id and the attributes that section 3.5 does not name. A `lang`
- * is one of them, though it has a meaning in other attribute blocks.
- * The specification does not say this yet.
+ * is one of them, though it has a meaning in other attribute blocks. A line may
+ * have classes, so that only the value of a `class` can be wrong.
  */
-function checkAttributes({ id, attrs = {} }: Directive, wrong: Wrong): void {
-  if (id !== undefined) wrong("A `column` line has no id, and it may have classes.");
-  for (const key of Object.keys(attrs)) {
-    if (ATTRIBUTES.includes(key)) continue;
+function checkAttributes({ line, id, attrs = {} }: Directive, wrong: Wrong, report: Report): void {
+  if (id !== undefined || attrs.id !== undefined) {
+    wrong("A `column` line has no id, and it may have classes.");
+  }
+  for (const [key, value] of Object.entries(attrs)) {
+    if (key === "id" || ATTRIBUTES.includes(key)) continue;
+    if (key === "class") {
+      report(line, "bad-attribute", notClasses(value));
+      continue;
+    }
     wrong(
       `A \`column\` line has no attribute ${quoted(key)}, only \`name\`, \`type\`, \`decimals\`, \`unit\`, \`is\` and classes.`,
     );

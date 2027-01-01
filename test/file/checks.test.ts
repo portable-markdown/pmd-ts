@@ -266,6 +266,63 @@ Longtemps, :span[je me suis]{lang=${lang}} couché.
   });
 });
 
+describe("the keys `id` and `class` (section 3.2)", () => {
+  /** A body with this attribute block on every element that can have one. */
+  const withOnEach = (block: string) => `# A ${block}
+
+::: quote ${block}
+Longtemps, :span[je me suis]${block} couché.
+:::
+
+:: note ${block}
+
+| A |
+|--|
+| 1 | ${block}
+`;
+  const onEach = ["4", "6", "7", "10", "14"].map((line) => `${line} bad-attribute`);
+
+  test("give an id and classes like any others", () => {
+    expect(errorsInBody("[x](#a) :page{of=a}\n\n# {id=a class='b c'}\n")).toEqual([]);
+    expect(errorsInBody("# {id=a}\n\n# {#a}\n")).toEqual(["6 duplicate-id"]);
+    expect(errorsInBody(withOnEach("{class='a b'}"))).toEqual([]);
+    const after = "%PMD:comments\n:: comment {id=c by=a}\n\n::: comment {re=c by=b}\nYes.\n:::\n";
+    expect(errorsIn(fileWith({ after }))).toEqual([]);
+  });
+
+  test("are an error on every element if they say anything else", () => {
+    expect(errorsInBody(withOnEach('{id="a b"}'))).toEqual(onEach);
+    expect(errorsInBody(withOnEach('{id=""}'))).toEqual(onEach);
+    expect(errorsInBody(withOnEach('{class="a, b"}'))).toEqual(onEach);
+  });
+
+  test("do not give a second id to a block that has one", () => {
+    expect(errorsInBody("# {#a id=a}\n")).toEqual(["4 bad-attribute"]);
+    expect(errorsInBody("[x](#a)\n\n# {id=b #a}\n")).toEqual(["6 bad-attribute"]);
+    expect(errorsInBody("[x](#b)\n\n# {id=b #a}\n")).toEqual(["4 unknown-id", "6 bad-attribute"]);
+  });
+
+  test("have messages that say how they are written", () => {
+    expect(messagesIn(fileWith({ body: '# {id="a b" class="a,b"}\n' }))).toEqual([
+      "`a b` is no id: one is made of letters, digits, `_`, `:` and `-`, as in `id=results`.",
+      '`a,b` are no classes: each is made of letters, digits, `_`, `:` and `-`, and spaces stand between them, as in `class="wide framed"`.',
+    ]);
+    expect(messagesIn(fileWith({ body: "# {#a id=b}\n" }))).toEqual([
+      "An element has one id, and this one has `#a` and the attribute `id` as well.",
+    ]);
+  });
+
+  test("give a `column` line classes, and no id that it cannot have", () => {
+    const table = (column: string) =>
+      `::: table\n:: column {${column}}\n\n| A |\n|--|\n| 1 |\n:::\n`;
+    expect(errorsInBody(table("class='a b'"))).toEqual([]);
+    expect(errorsInBody(table("class='a,b'"))).toEqual(["5 bad-attribute"]);
+    for (const id of ["id=a", "#a id=a", "id='a b'"]) {
+      expect(errorsInBody(table(id)), id).toEqual(["5 bad-column"]);
+    }
+  });
+});
+
 describe("page references (sections 3.4 and 4)", () => {
   test("one names an id of the body, before it or after it", () => {
     expect(errorsInBody("See page :page{of=results}.\n\n# Results {#results}\n")).toEqual([]);
