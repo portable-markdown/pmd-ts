@@ -86,6 +86,16 @@ Text with :mark[a word]{#c}.
     ]);
   });
 
+  test("they can be of any script, and two of them are compared character by character", () => {
+    expect(errorsInBody("[x](#größe) :page{of=größe}\n\n# {#größe}\n")).toEqual([]);
+    expect(errorsInBody("# {#größe}\n\n:: note {#größe}\n")).toEqual(["6 duplicate-id"]);
+    // The same word, whose second letter is an `o` and an accent.
+    const other = "gro\u{308}ße";
+    expect(errorsInBody(`# {#größe}\n\n# {#${other}}\n`)).toEqual([]);
+    expect(errorsInBody(`[x](#${other})\n\n# {#größe}\n`)).toEqual(["4 unknown-id"]);
+    expect(errorsInBody("[x](#gr%C3%B6%C3%9Fe)\n\n# {#größe}\n")).toEqual(["4 unknown-id"]);
+  });
+
   test("the ids of the comments count with those of the body", () => {
     const comment = (id: string) => `::: comment {#${id} by=a}\n:mark[text]{#in}\n:::\n`;
     const body = "# One {#one}\n";

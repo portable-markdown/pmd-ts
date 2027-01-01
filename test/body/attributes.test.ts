@@ -86,20 +86,28 @@ describe("an attribute block", () => {
     }
   });
 
-  test("has an id and classes of letters and digits of ASCII, `_`, `:` and `-`", () => {
+  test("has an id and classes of letters and digits of any script, `_`, `:` and `-`", () => {
     expect(attributesOf("{#Az09_:- .-:_90zA .1}")).toEqual({
       id: "Az09_:-",
       classes: ["-:_90zA", "1"],
+    });
+    expect(attributesOf("{#überblick .字 .\u{10400} .e\u{301} .कि .٣}")).toEqual({
+      id: "überblick",
+      classes: ["字", "\u{10400}", "e\u{301}", "कि", "٣"],
     });
     for (const text of [
       "{#a.b}",
       "{.a.b}",
       "{.a#b}",
-      "{#é}",
-      "{.aé}",
       "{#a/b}",
       "{.a=b}",
       "{#a'}",
+      "{#a€}",
+      "{.Ⓐ}",
+      "{#a😀}",
+      "{.a\u{a0}b}",
+      "{#a\u{200b}}",
+      "{#\u{200e}a}",
     ]) {
       expect(attributesOf(text), text).toBeUndefined();
     }

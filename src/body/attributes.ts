@@ -1,5 +1,11 @@
 import type { Attributes } from "../tree.ts";
-import { isAsciiDigit, isAsciiLetter, isSpaceOrTab, skipSpaces } from "./characters.ts";
+import {
+  isAsciiDigit,
+  isAsciiLetter,
+  isLetterOrDigit,
+  isSpaceOrTab,
+  skipSpaces,
+} from "./characters.ts";
 
 /** An attribute block, and where it ends: after its closing brace. */
 export interface AttributeBlock {
@@ -73,13 +79,21 @@ function readEntry(
 }
 
 /**
- * Where an id or a class ends that starts at `at`. It holds letters and digits
- * of ASCII, `_`, `:` and `-`. The specification does not say this yet.
+ * Where an id or a class ends that starts at `at`. It is made of letters and
+ * digits of any script, `_`, `:` and `-` (section 3.2).
  */
 function endOfName(text: string, at: number): number {
   let end = at;
-  while (isOfKey(text.charCodeAt(end)) || text[end] === ":") end++;
+  let character = text.codePointAt(end);
+  while (character !== undefined && isOfName(character)) {
+    end += character > 0xffff ? 2 : 1;
+    character = text.codePointAt(end);
+  }
   return end;
+}
+
+function isOfName(character: number): boolean {
+  return isLetterOrDigit(character) || isOfKey(character) || character === 0x3a;
 }
 
 /**
