@@ -393,7 +393,7 @@ export class BlockReader {
       this.#report(
         line.number,
         "bad-directive",
-        "After three colons or more comes the name of a directive in small letters, and then an attribute block or nothing, as in `::: note {.wide}`: write `\\:::` for colons that are text.",
+        "After three colons or more comes the name of a directive in small letters, digits and hyphens, with a letter first, and then an attribute block or nothing, as in `::: note {.wide}`: write `\\:::` for colons that are text.",
       );
       return this.#readUnopened(line, place);
     }

@@ -10,7 +10,7 @@ import { type Definition, type Definitions, countLineEnds } from "./definitions.
 import { isEscape, readEntity } from "./escapes.ts";
 import { Finder, endOfHtml } from "./html.ts";
 import { type Run, Runs } from "./runs.ts";
-import { endOfDirectiveName } from "./starts.ts";
+import { endOfInlineName } from "./starts.ts";
 import { type Destination, canBeName, readBracketedName, readDestination } from "./targets.ts";
 
 /** Text whose inlines are read once all definitions are known. */
@@ -258,7 +258,7 @@ class InlineReader {
     const colon = this.#at;
     const before = characterBefore(this.#text, colon);
     const isAfterWord = before !== undefined && (before === 0x3a || isLetterOrDigit(before));
-    const nameEnd = isAfterWord ? undefined : endOfDirectiveName(this.#text, colon + 1);
+    const nameEnd = isAfterWord ? undefined : endOfInlineName(this.#text, colon + 1);
     if (nameEnd === undefined) {
       this.#at++;
       return;

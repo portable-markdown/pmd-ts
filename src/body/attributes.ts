@@ -4,6 +4,7 @@ import {
   isAsciiLetter,
   isLetterOrDigit,
   isSpaceOrTab,
+  skip,
   skipSpaces,
 } from "./characters.ts";
 import { isEscape, readEscapes } from "./escapes.ts";
@@ -35,7 +36,7 @@ export function readAttributes(text: string, at: number): AttributeBlock | undef
   while (text[next] !== "}") {
     const mark = text[next];
     if (mark === "#" || mark === ".") {
-      const end = endOfName(text, next + 1);
+      const end = skip(text, next + 1, isOfName);
       if (end === next + 1) return undefined;
       (mark === "#" ? ids : classes).push(text.slice(next + 1, end));
       next = end;
@@ -115,23 +116,10 @@ function classesIn(value: string): string[] | undefined {
 
 /** Whether a text is an id or a class. */
 function isName(text: string): boolean {
-  return text !== "" && endOfName(text, 0) === text.length;
+  return text !== "" && skip(text, 0, isOfName) === text.length;
 }
 
-/**
- * Where an id or a class ends that starts at `at`. It is made of letters and
- * digits of any script, `_`, `:` and `-` (section 3.2).
- */
-function endOfName(text: string, at: number): number {
-  let end = at;
-  let character = text.codePointAt(end);
-  while (character !== undefined && isOfName(character)) {
-    end += character > 0xffff ? 2 : 1;
-    character = text.codePointAt(end);
-  }
-  return end;
-}
-
+/** An id and a class are made of letters and digits of any script, `_`, `:` and `-` (section 3.2). */
 function isOfName(character: number): boolean {
   return isLetterOrDigit(character) || isOfKey(character) || character === 0x3a;
 }

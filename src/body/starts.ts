@@ -2,10 +2,12 @@ import type { Attributes } from "../tree.ts";
 import { readLastAttributes } from "./attributes.ts";
 import {
   isAsciiDigit,
+  isLetterOrDigit,
   isNameCharacter,
   isSmallLetter,
   isSpaceOrTab,
   runLength,
+  skip,
   skipSpaces,
   trim,
   trimEnd,
@@ -148,21 +150,27 @@ export function readDirectiveLine(content: string): DirectiveLine | undefined {
   const colons = runLength(content, 0);
   const isLeaf = colons === 2;
   const nameStart = skipSpaces(content, colons);
-  const nameEnd = endOfDirectiveName(content, nameStart);
-  if (nameEnd === undefined) return undefined;
+  const nameEnd = skip(content, nameStart, isOfName);
   const name = content.slice(nameStart, nameEnd);
+  if (name === "" || /^[0-9-]/.test(name)) return undefined;
   const next = skipSpaces(content, nameEnd);
   if (next === content.length) return { name, attributes: {}, isLeaf };
   const attributes = readLastAttributes(content, next);
   return attributes === undefined ? undefined : { name, attributes, isLeaf };
 }
 
-/** Where the name of a directive ends that starts at `at`: `[a-z][a-z0-9-]*`. */
-export function endOfDirectiveName(text: string, at: number): number | undefined {
-  if (!isSmallLetter(text.charCodeAt(at))) return undefined;
-  let end = at + 1;
-  while (isNameCharacter(text.charCodeAt(end))) end++;
-  return end;
+/**
+ * The name of a directive is made of `a` to `z`, `0` to `9`, `-`, and letters
+ * and digits that are not in ASCII. It does not start with `0` to `9` or with
+ * `-` (section 3.1).
+ */
+function isOfName(character: number): boolean {
+  return isNameCharacter(character) || (character > 0x7f && isLetterOrDigit(character));
+}
+
+/** Where the name of an inline directive ends that starts at `at`: `[a-z][a-z0-9-]*`. */
+export function endOfInlineName(text: string, at: number): number | undefined {
+  return isSmallLetter(text.charCodeAt(at)) ? skip(text, at, isNameCharacter) : undefined;
 }
 
 /** Whether the line is written as the lines are that open a directive and close one. */

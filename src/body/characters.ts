@@ -11,7 +11,7 @@ export function isAsciiDigit(code: number): boolean {
   return code >= 0x30 && code <= 0x39;
 }
 
-/** A small letter, a digit or a hyphen, which the names of directives are made of. */
+/** A small letter, a digit or a hyphen, which the name of an inline directive is made of. */
 export function isNameCharacter(code: number): boolean {
   return isSmallLetter(code) || isAsciiDigit(code) || code === 0x2d;
 }
@@ -88,6 +88,17 @@ export function characterBefore(text: string, at: number): number | undefined {
   if (at === 0) return undefined;
   const whole = at === 1 ? undefined : text.codePointAt(at - 2);
   return whole !== undefined && whole > 0xffff ? whole : text.charCodeAt(at - 1);
+}
+
+/** Where the characters that are of a class end, from `at` on. */
+export function skip(text: string, at: number, isOfClass: (character: number) => boolean): number {
+  let end = at;
+  let character = text.codePointAt(end);
+  while (character !== undefined && isOfClass(character)) {
+    end += character > 0xffff ? 2 : 1;
+    character = text.codePointAt(end);
+  }
+  return end;
 }
 
 /** Where the spaces and tabs that start at `at` end. */

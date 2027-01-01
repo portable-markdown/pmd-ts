@@ -50,8 +50,32 @@ describe("a directive", () => {
 
   test("has a name of small letters, digits and hyphens, with a letter first", () => {
     expect(blocksOf("::: page-break-2", ":::")).toEqual([directive(1, "page-break-2")]);
-    for (const line of ["::: Note", "::: 2a", "::: -a", "::: a_b", "::: é", "::: a.b"]) {
+    for (const line of ["::: Note", "::: 2a", "::: -a", "::: a_b", "::: aB", "::: a.b"]) {
       expect(blocksOf(line), line).toEqual([paragraph(1, line)]);
+    }
+  });
+
+  test("has any letter and digit of other scripts in its name, and as the first of it", () => {
+    const words = [
+      "größe",
+      "École",
+      "заметка",
+      "注意",
+      "ملاحظة",
+      "टिप्पणी",
+      "e\u{301}",
+      "\u{10400}",
+    ];
+    for (const name of [...words, "é-2", "字2", "٣"]) {
+      expect(blocksOf(`::: ${name}`, ":::"), name).toEqual([directive(1, name)]);
+      expect(problemsOf(`::: ${name}`, ":::"), name).toEqual([]);
+      const leaf = having(directive(1, name), { classes: ["a"] });
+      expect(blocksOf(`::${name}{.a}`), name).toEqual([leaf]);
+    }
+    for (const name of ["Größe", "é_a", "2字", "-字", "«a»", "a€", "😀", "a\u{A0}b", "a\u{200B}"]) {
+      expect(blocksOf(`::: ${name}`), name).toEqual([paragraph(1, `::: ${name}`)]);
+      expect(problemsOf(`::: ${name}`), name).toEqual(["1 bad-directive"]);
+      expect(blocksOf(`:: ${name}`), name).toEqual([paragraph(1, `:: ${name}`)]);
     }
   });
 
@@ -377,9 +401,15 @@ describe("an inline directive", () => {
     }
   });
 
-  test("has a name as other directives do, straight after its colon", () => {
+  test("has a name in ASCII, straight after its colon", () => {
     expect(inlinesOf(":az-09[b]")).toEqual([named("az-09", {}, "b")]);
-    for (const text of [": a[b]", ":A[b]", ":1a[b]", ":a_b[c]", ":é[b]", ":-a[b]"]) {
+    for (const text of [": a[b]", ":A[b]", ":1a[b]", ":a_b[c]", ":-a[b]"]) {
+      expect(inlinesOf(text), text).toEqual([{ type: "text", text }]);
+    }
+  });
+
+  test("has no letter of another script in its name, where a sentence may have no spaces", () => {
+    for (const text of [":é[b]", ":größe[b]", ":a字[b]", "見て:字[b]{.c}", ":note字{.c}"]) {
       expect(inlinesOf(text), text).toEqual([{ type: "text", text }]);
     }
   });
