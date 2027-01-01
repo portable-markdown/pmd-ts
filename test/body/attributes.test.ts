@@ -53,14 +53,31 @@ describe("an attribute block", () => {
     expect(attributesOf("{a=x:/?=#.é}")).toEqual({ attrs: { a: "x:/?=#.é" } });
   });
 
-  test("may have an apostrophe in such a value, which is no quote", () => {
+  test("may have a single quote in such a value, but not at its start", () => {
     expect(attributesOf("{by=O'Brien}")).toEqual({ attrs: { by: "O'Brien" } });
-    expect(attributesOf("{by='Sam'}")).toEqual({ attrs: { by: "'Sam'" } });
-    expect(attributesOf("{by='Sam Doe'}")).toBeUndefined();
+    expect(attributesOf("{by=Sam' a='}")).toBeUndefined();
+    expect(attributesOf("{by='Sam}")).toBeUndefined();
+    expect(attributesOf("{by='}")).toBeUndefined();
+  });
+
+  test("may have a value between single quotes too", () => {
+    expect(attributesOf("{by='Sam Doe' of='a'}")).toEqual({ attrs: { by: "Sam Doe", of: "a" } });
+    expect(attributesOf("{a=''}")).toEqual({ attrs: { a: "" } });
+    expect(readAttributes("{a='}'}}", 0)).toEqual({ attributes: { attrs: { a: "}" } }, end: 7 });
+    for (const text of ["{a='b'c}", "{a='b\"}", "{a=\"b'}", "{a='b'c'}", "{a='b\nc'}"]) {
+      expect(attributesOf(text), text).toBeUndefined();
+    }
+  });
+
+  test("holds the other kind of quotes between quotes as they are", () => {
+    expect(attributesOf('{quote=\'say "no"\' by="Sam\'s"}')).toEqual({
+      attrs: { quote: 'say "no"', by: "Sam's" },
+    });
   });
 
   test('reads `\\"` and `\\\\` in a quoted value as escapes, and no other', () => {
     expect(attributesOf('{a="b \\"c\\" \\\\ \\d"}')).toEqual({ attrs: { a: 'b "c" \\ \\d' } });
+    expect(attributesOf("{a='b \\'c\\' \\\\ \\d'}")).toEqual({ attrs: { a: "b 'c' \\ \\d" } });
     expect(attributesOf('{a="b\\\\"}')).toEqual({ attrs: { a: "b\\" } });
     expect(attributesOf('{a="b\\"}')).toBeUndefined();
   });

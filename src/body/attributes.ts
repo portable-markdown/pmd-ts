@@ -69,8 +69,9 @@ function readEntry(
   const equals = endOfKey(text, at);
   if (equals === at || text[equals] !== "=") return undefined;
   const key = text.slice(at, equals);
-  if (text[equals + 1] === '"') {
-    const quoted = readQuoted(text, equals + 2);
+  const mark = text[equals + 1];
+  if (mark === '"' || mark === "'") {
+    const quoted = readQuoted(text, equals + 2, mark);
     return quoted === undefined ? undefined : { key, ...quoted };
   }
   // A value with nothing in it needs its quotes. The specification does not say this yet.
@@ -114,8 +115,8 @@ function isOfKey(code: number): boolean {
 
 /**
  * Where a value ends that starts at `at` and has no quotes around it. It holds
- * no spaces, quotes or braces (section 3.2). An apostrophe is no quote, and is
- * a character of the value. The specification does not say this yet.
+ * no space, tab, `"` or brace (section 3.2). It can hold a single quote, though
+ * not as its first character, which would start a quoted value.
  */
 function endOfValue(text: string, at: number): number {
   let end = at;
@@ -125,13 +126,17 @@ function endOfValue(text: string, at: number): number {
 
 const noValueHolds = new Set([" ", "\t", "\n", '"', "{", "}"]);
 
-/** Reads a quoted value whose first character is at `at`. */
-function readQuoted(text: string, at: number): { value: string; end: number } | undefined {
+/** Reads a value between two of the same quotes, whose first character is at `at`. */
+function readQuoted(
+  text: string,
+  at: number,
+  mark: string,
+): { value: string; end: number } | undefined {
   let value = "";
   let start = at;
   for (let next = at; next < text.length && text[next] !== "\n"; next++) {
-    if (text[next] === '"') return { value: value + text.slice(start, next), end: next + 1 };
-    if (text[next] === "\\" && (text[next + 1] === '"' || text[next + 1] === "\\")) {
+    if (text[next] === mark) return { value: value + text.slice(start, next), end: next + 1 };
+    if (text[next] === "\\" && (text[next + 1] === mark || text[next + 1] === "\\")) {
       value += text.slice(start, next);
       next++;
       start = next;
