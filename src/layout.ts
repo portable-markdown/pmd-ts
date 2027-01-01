@@ -8,8 +8,8 @@ const VERSION = "1";
 
 /**
  * The media types of what a layout names (sections 3.5 and 5 of `LAYOUT.md`).
- * That of an asset is compared as it is written: `font/TTF` is no font.
- * The specification does not say this yet.
+ * The case of the letters does not count, so `font/TTF` is the first of them
+ * (section 2.2 of `SPEC.md`).
  */
 const FONTS = ["font/ttf", "font/otf"];
 const IMAGES = ["image/png", "image/jpeg", "image/svg+xml"];
@@ -156,7 +156,7 @@ class Layout {
       const mediaType = mediaTypes.get(id);
       if (mediaType === undefined) {
         this.wrong(line, `The file has no asset ${quoted(id)}.`);
-      } else if (mediaType.includes("/") && !allowed.includes(mediaType)) {
+      } else if (mediaType.includes("/") && !allowed.includes(mediaType.toLowerCase())) {
         // Without a `/` it is no media type, which is an error of the asset itself.
         this.wrong(
           line,

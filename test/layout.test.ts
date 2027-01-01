@@ -363,11 +363,19 @@ describe("a face or an asset that is missing", () => {
   });
 });
 
-test("the media type of an asset is compared as it is written", () => {
-  const lines: number[] = [];
-  const asset: Asset = { id: "sans", mediaType: "font/TTF", encoding: "base64", line: 9 };
-  checkLayout("version 1\nface sans\npage 1 1 1", 2, [asset], (line) => lines.push(line));
-  expect(lines).toEqual([3]);
+test("the case of the letters in the media type of an asset does not count", () => {
+  const capitals: Asset[] = [
+    { id: "sans", mediaType: "font/TTF", encoding: "base64", line: 9 },
+    { id: "map", mediaType: "IMAGE/Svg+Xml", encoding: "utf8", line: 10 },
+  ];
+  const linesOf = (...records: string[]): number[] => {
+    const lines: number[] = [];
+    checkLayout(["version 1", ...records].join("\n"), 2, capitals, (line) => lines.push(line));
+    return lines;
+  };
+  expect(linesOf("face sans", "page 1 1 1", "image 0 0 1 1 map")).toEqual([]);
+  // They still have to be of the right kind.
+  expect(linesOf("face map", "page 1 1 1", "image 0 0 1 1 sans")).toEqual([3, 5]);
 });
 
 test("of two assets with one id, the first is the one that a record names", () => {
