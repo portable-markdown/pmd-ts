@@ -72,7 +72,7 @@ export function isEscape(source: string, at: number): boolean {
 
 /**
  * Reads the escapes and the characters by name and by number in a target, a
- * title or an info string.
+ * title, an info string or the value of an attribute.
  */
 export function readEscapes(source: string): string {
   let text = "";

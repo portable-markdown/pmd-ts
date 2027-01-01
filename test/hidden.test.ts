@@ -228,6 +228,29 @@ describe("the text of the blocks as it is read", () => {
     expect(problemsIn({ type: "code", line: 2, info: "", text: info })).toEqual([]);
   });
 
+  test("the value of an attribute has none, whatever has the attribute", () => {
+    const attrs = { note: `a${space.repeat(3)}b` };
+    const message =
+      "The value of `note` has 3 invisible characters in a row, which a program reads and a person does not see.";
+    const problemOn = (line: number) => [{ line, code: "hidden-text", message }];
+    const rowWith = (line: number) => ({ line, cells: [[text("a")]], attrs });
+    const elements: Block[] = [
+      { type: "heading", level: 1, line: 1, content: [], attrs },
+      { type: "directive", name: "column", line: 1, attrs, children: [] },
+      { type: "table", line: 1, align: ["none"], head: [rowWith(1)], rows: [] },
+      paragraph(1, { type: "directive", name: "mark", attrs, content: [] }),
+    ];
+    for (const element of elements) expect(problemsIn(element)).toEqual(problemOn(1));
+    const table: Block = {
+      type: "table",
+      line: 1,
+      align: ["none"],
+      head: [{ line: 1, cells: [[text("a")]] }],
+      rows: [rowWith(3)],
+    };
+    expect(problemsIn(table)).toEqual(problemOn(3));
+  });
+
   test("blocks in other blocks are looked at too", () => {
     const quote: Block = { type: "quote", line: 1, children: [paragraph(1, hidden)] };
     const note: Block = { type: "directive", name: "note", line: 2, children: [quote] };
@@ -282,6 +305,18 @@ describe("invisible characters that are written as character references", () => 
     expect(linesInBody("| &#x200B;&#x200B; | &#x200B;&#x200B; |\n|--|--|\n")).toEqual([]);
   });
 
+  test("are found in the values of attributes", () => {
+    for (const block of [`{a=${three}}`, `{a="b${three}c"}`, `{.a b='${three}'}`]) {
+      expect(linesInBody(`# a ${block}\n`), block).toEqual([1]);
+      expect(linesInBody(`::: a ${block}\n:::\n`), block).toEqual([1]);
+      expect(linesInBody(`:: a ${block}\n`), block).toEqual([1]);
+      expect(linesInBody(`| a |\n|--|\n| 1 | ${block}\n`), block).toEqual([3]);
+      expect(linesInBody(`- a :b${block}\n`), block).toEqual([1]);
+    }
+    expect(linesInBody('::: table\n:: column {unit="&#x200B;&#x200B;"}\n:::\n')).toEqual([]);
+    expect(linesInBody(`::: table\n:: column {unit="${three}"}\n:::\n`)).toEqual([2]);
+  });
+
   test("are found in targets, titles, alternative texts and info strings", () => {
     expect(linesInBody(`[a](https://example.org/${three})\n`)).toEqual([1]);
     expect(linesInBody(`[a](#b "${three}")\n`)).toEqual([1]);
@@ -310,6 +345,8 @@ describe("one place with hidden text is one error", () => {
       `[a\nb](#c${three})`,
       `[a\nb](#c "${three}")`,
       `![a\nb${three}](asset:c)`,
+      `a\n:b{c=${three}}`,
+      `a\n:: b {c="${three}"}`,
       `text\n\`\`\`sh${three}\n\`\`\``,
       `text\n\`a${three}b\``,
     ];

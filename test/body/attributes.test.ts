@@ -75,11 +75,44 @@ describe("an attribute block", () => {
     });
   });
 
-  test('reads `\\"` and `\\\\` in a quoted value as escapes, and no other', () => {
+  test("has its escapes as text has them, in every value", () => {
     expect(attributesOf('{a="b \\"c\\" \\\\ \\d"}')).toEqual({ attrs: { a: 'b "c" \\ \\d' } });
     expect(attributesOf("{a='b \\'c\\' \\\\ \\d'}")).toEqual({ attrs: { a: "b 'c' \\ \\d" } });
+    expect(attributesOf('{a="\\*\\&\\{\\é" b=1\\*2\\\\}')).toEqual({
+      attrs: { a: "*&{\\é", b: "1*2\\" },
+    });
     expect(attributesOf('{a="b\\\\"}')).toEqual({ attrs: { a: "b\\" } });
     expect(attributesOf('{a="b\\"}')).toBeUndefined();
+    expect(attributesOf("{a='b\\'}")).toBeUndefined();
+  });
+
+  test("has characters by name and by number in every value", () => {
+    expect(attributesOf("{by=\"Smith &amp; Co\" a=&lt;b&#62; c='&quot;&apos;'}")).toEqual({
+      attrs: { by: "Smith & Co", a: "<b>", c: "\"'" },
+    });
+    expect(attributesOf("{a=&#123;&#32;&#125;}")).toEqual({ attrs: { a: "{ }" } });
+    expect(attributesOf('{a="\\&amp; &amp;lt; &none; &copy"}')).toEqual({
+      attrs: { a: "&amp; &lt; &none; &copy" },
+    });
+    // They are in values alone.
+    for (const text of ["{#&#97;}", "{.&#97;}", "{&#97;=b}", "{a&#61;b}"]) {
+      expect(attributesOf(text), text).toBeUndefined();
+    }
+  });
+
+  test("has a space for a line feed that is written by its name or its number", () => {
+    expect(attributesOf('{a="b&#10;c&NewLine;d" e=f&#xA;g h="i&#9;j"}')).toEqual({
+      attrs: { a: "b c d", e: "f g", h: "i\tj" },
+    });
+  });
+
+  test("has no space, quote or brace in a value with no quotes, not after a backslash either", () => {
+    for (const text of ["{a=b\\ c}", '{a=b\\"}', "{a=b\\{c}", '{a=\\"b"}']) {
+      expect(attributesOf(text), text).toBeUndefined();
+    }
+    // The block ends at the brace, and the backslash is a character of the value.
+    expect(readAttributes("{a=b\\}}", 0)).toEqual({ attributes: { attrs: { a: "b\\" } }, end: 6 });
+    expect(attributesOf("{a=\\'b'}")).toEqual({ attrs: { a: "'b'" } });
   });
 
   test("may have an empty value between quotes, and none without them", () => {

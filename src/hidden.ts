@@ -1,8 +1,9 @@
 import { invisible } from "./data/invisible.ts";
 import { partsOf, type Parts } from "./parts.ts";
 import type { Report } from "./problem.ts";
+import { quoted } from "./quoted.ts";
 import { textOf } from "./text.ts";
-import type { Block, Row } from "./tree.ts";
+import type { Attributes, Block, Row } from "./tree.ts";
 
 // The rule on hidden text at the end of section 4: no three invisible
 // characters in a row, and no tag character that is not in the emoji of a flag.
@@ -62,21 +63,38 @@ export function checkBlocksForHiddenText(
   };
   const parts = partsOf(blocks);
   for (const block of parts.blocks) checkBlock(block, check);
+  for (const { part, line } of parts.directives) checkValues(part, line, check);
   checkLinks(parts.links, check);
 }
 
 function checkBlock(block: Block, check: Check): void {
   switch (block.type) {
-    case "paragraph":
     case "heading":
-      check(textOf(block.content), block.line, `The text of this ${block.type}`);
+      checkValues(block, block.line, check);
+      check(textOf(block.content), block.line, "The text of this heading");
+      break;
+    case "paragraph":
+      check(textOf(block.content), block.line, "The text of this paragraph");
+      break;
+    case "directive":
+      checkValues(block, block.line, check);
       break;
     case "code":
       check(block.info, block.line, "The info string of this code block");
       break;
     case "table":
-      for (const row of [...block.head, ...block.rows]) checkCells(row, check);
+      for (const row of [...block.head, ...block.rows]) {
+        checkCells(row, check);
+        checkValues(row, row.line, check);
+      }
       break;
+  }
+}
+
+/** Checks the values of the attributes of an element. */
+function checkValues({ attrs = {} }: Attributes, line: number, check: Check): void {
+  for (const [key, value] of Object.entries(attrs)) {
+    check(value, line, `The value of ${quoted(key)}`);
   }
 }
 

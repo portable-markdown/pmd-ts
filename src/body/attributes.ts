@@ -6,6 +6,7 @@ import {
   isSpaceOrTab,
   skipSpaces,
 } from "./characters.ts";
+import { isEscape, readEscapes } from "./escapes.ts";
 
 /** An attribute block, and where it ends: after its closing brace. */
 export interface AttributeBlock {
@@ -71,12 +72,23 @@ function readEntry(
   const key = text.slice(at, equals);
   const mark = text[equals + 1];
   if (mark === '"' || mark === "'") {
-    const quoted = readQuoted(text, equals + 2, mark);
-    return quoted === undefined ? undefined : { key, ...quoted };
+    const start = equals + 2;
+    const end = endOfQuoted(text, start, mark);
+    if (end === undefined) return undefined;
+    return { key, value: readValue(text.slice(start, end)), end: end + 1 };
   }
-  // A value with nothing in it needs its quotes. The specification does not say this yet.
-  const end = endOfValue(text, equals + 1);
-  return end === equals + 1 ? undefined : { key, value: text.slice(equals + 1, end), end };
+  const start = equals + 1;
+  const end = endOfValue(text, start);
+  // A value with nothing in it has its quotes.
+  return end === start ? undefined : { key, value: readValue(text.slice(start, end)), end };
+}
+
+/**
+ * What a value says. A backslash and a character by name or by number are read
+ * in it as in text, and a line feed that is written so is a space (section 3.2).
+ */
+function readValue(written: string): string {
+  return readEscapes(written).replaceAll("\n", " ");
 }
 
 /**
@@ -115,8 +127,9 @@ function isOfKey(code: number): boolean {
 
 /**
  * Where a value ends that starts at `at` and has no quotes around it. It holds
- * no space, tab, `"` or brace (section 3.2). It can hold a single quote, though
- * not as its first character, which would start a quoted value.
+ * no space, tab, `"` or brace, not after a backslash either (section 3.2). It
+ * can hold a single quote, though not as its first character, which would start
+ * a quoted value.
  */
 function endOfValue(text: string, at: number): number {
   let end = at;
@@ -126,21 +139,14 @@ function endOfValue(text: string, at: number): number {
 
 const noValueHolds = new Set([" ", "\t", "\n", '"', "{", "}"]);
 
-/** Reads a value between two of the same quotes, whose first character is at `at`. */
-function readQuoted(
-  text: string,
-  at: number,
-  mark: string,
-): { value: string; end: number } | undefined {
-  let value = "";
-  let start = at;
-  for (let next = at; next < text.length && text[next] !== "\n"; next++) {
-    if (text[next] === mark) return { value: value + text.slice(start, next), end: next + 1 };
-    if (text[next] === "\\" && (text[next + 1] === mark || text[next + 1] === "\\")) {
-      value += text.slice(start, next);
-      next++;
-      start = next;
-    }
+/**
+ * Where a value ends that starts at `at` and has this quote around it: before
+ * the next one that has no backslash in front (section 3.2).
+ */
+function endOfQuoted(text: string, at: number, mark: string): number | undefined {
+  for (let end = at; end < text.length && text[end] !== "\n"; end++) {
+    if (text[end] === mark) return end;
+    if (isEscape(text, end)) end++;
   }
   return undefined;
 }
