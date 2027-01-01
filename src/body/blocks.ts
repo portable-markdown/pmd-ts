@@ -49,7 +49,6 @@ import { TableReader } from "./table.ts";
 /**
  * How deep quotes, list items and directives may nest (section 5). A leaf
  * directive does not count, since it holds nothing.
- * The specification does not say this yet.
  */
 const deepestNesting = 32;
 
@@ -237,7 +236,6 @@ export class BlockReader {
    * Makes a heading of the paragraph over a line of `=` or of `-`. That line
    * has the marks of all that holds the paragraph (section 3.1, Lines that go
    * on), but any line of the paragraph may lack them.
-   * The specification does not say this yet.
    */
   #makeHeading(place: Place, content: string): Started {
     const level = place.isUnderParagraph ? underlineLevel(content) : undefined;
@@ -300,8 +298,7 @@ export class BlockReader {
     if (marker === undefined) return undefined;
     const isBare = isBlankFrom(content, marker.width);
     // Not every item ends a paragraph (section 3.1, Paragraphs). Each does if
-    // its line lacks the marks of what holds the paragraph, as in CommonMark.
-    // The specification does not say this yet.
+    // its line lacks the marks of what holds the paragraph (Lines that go on).
     if (place.isUnderParagraph && (isBare || (marker.number ?? 1) !== 1)) return undefined;
     if (!this.#hasRoom(line, place)) return undefined;
 
@@ -414,9 +411,8 @@ export class BlockReader {
   }
 
   /**
-   * Makes a table of the rows over a delimiter row. A line that can start
-   * another block is no delimiter row: `- | -` is a list item.
-   * The specification does not say this yet.
+   * Makes a table of the rows over a delimiter row (section 3.1, Tables). A
+   * line that can start another block is none: `- | -` is a list item.
    */
   #makeTable(line: Line, place: Place, content: string): Started {
     if (!place.isUnderParagraph || place.paragraph === undefined) return undefined;
@@ -458,8 +454,7 @@ export class BlockReader {
 
   /**
    * What holds the next block. All that is open in it ends, a list too. So it
-   * does before a definition, which is no block.
-   * The specification does not say this yet.
+   * does before a definition, which is no block (section 3.1, Definitions).
    */
   #holderFor(place: Place): Holder {
     this.#closeTo(place.depth);
@@ -543,8 +538,8 @@ export class BlockReader {
   }
 
   /**
-   * A directive with no closing line goes on to the end of what holds it, as a
-   * code block does. The specification does not say this yet.
+   * A directive with no closing line goes on to the end of what holds it
+   * (section 3.1, Directives), as a code block does.
    */
   #reportUnclosed({ name, line }: OpenDirective): void {
     this.#report(

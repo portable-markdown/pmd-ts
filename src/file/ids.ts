@@ -7,7 +7,6 @@ import { quoted } from "../quoted.ts";
  * Reports each id that an element has after another one has it (section 4).
  * The ids of the comments count with those of the body, so the elements are
  * those of both. The ids of what is in a comment count in the same way.
- * The specification does not say this yet.
  */
 export function checkIds(elements: readonly Placed<Attributes>[], report: Report): void {
   const lines = new Map<string, number>();

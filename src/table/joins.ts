@@ -57,9 +57,9 @@ function joinCellsOf(rows: readonly Row[], first: string, report: Report): void 
 }
 
 /**
- * The cell that a place says it joins, if it holds `<` or `^` and nothing else.
- * It is taken as it is written: `&lt;` is text, as `\<` is.
- * The specification does not say this yet.
+ * The cell that a place says it joins, if it holds `<` or `^` and nothing else
+ * (section 3.5, Joined cells). It is taken as it is written: `&lt;` is text, as
+ * `\<` is.
  */
 function joinIn(cell: Cell): "before" | "above" | undefined {
   const text = writtenIn(cell);

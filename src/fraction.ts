@@ -12,7 +12,6 @@ export interface Fraction {
 /**
  * Section 3.5: in lowest terms, the numerator and the denominator of a value
  * are below this. A numerator below zero is held to it without its sign.
- * The specification does not say this yet.
  */
 const LIMIT = 10n ** 18n;
 

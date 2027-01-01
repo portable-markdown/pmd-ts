@@ -126,8 +126,7 @@ function isOfName(character: number): boolean {
 
 /**
  * Where a key ends that starts at `at`. It is a letter of ASCII, and then
- * letters and digits of ASCII, `_` and `-`.
- * The specification does not say this yet.
+ * letters and digits of ASCII, `_` and `-` (section 3.2).
  */
 function endOfKey(text: string, at: number): number {
   if (!isAsciiLetter(text.charCodeAt(at))) return at;

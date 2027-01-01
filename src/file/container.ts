@@ -34,8 +34,7 @@ const WITH_ARGUMENTS = ["asset", "signature"];
 /**
  * What a section holds: its lines, with a line feed between two of them. The
  * line feed that ends the last line is no part of it, so an asset that ends
- * with a line feed has an empty line at its end.
- * The specification does not say this yet.
+ * with a line feed has an empty line at its end (section 2).
  */
 export function contentOf({ text }: Section): string {
   return text.endsWith("\n") ? text.slice(0, -1) : text;
@@ -86,10 +85,9 @@ export function isMeantAsFirstLine(source: string): boolean {
 }
 
 /**
- * Whether a text is a major and a minor version with a point between them.
- * Each is one digit or more, and a version is compared as it is written, so
- * `00.1` is another one than `0.1`.
- * The specification does not say this yet.
+ * Whether a text has the form of a version: digits, a point and digits. None
+ * has a zero before another digit (section 2), so `00.1` is not `0.1`. It is
+ * a version that the reader does not know.
  */
 function isVersion(text: string): boolean {
   const numbers = text.split(".");
@@ -196,11 +194,10 @@ function checkMarkers(sections: readonly Section[], report: Report): void {
 
 /**
  * Checks that nothing stands between the first line and the first marker, not
- * even an empty line. After a line that is no first line there is no second
- * error: the first line can be one of those that follow. There is none either
- * in a file that does not start with `meta`: they can be the lines of that
- * section, and its marker is what is missing.
- * The specification does not say this yet.
+ * even an empty line (section 2). After a line that is no first line there is
+ * no second error: the first line can be one of those that follow. There is
+ * none either in a file that does not start with `meta`: they can be the lines
+ * of that section, and its marker is what is missing.
  */
 function checkFirstMarker(source: string, first: Section | undefined, misplaced: Misplaced): void {
   if (first && first.line > 2 && isMeantAsFirstLine(source)) {

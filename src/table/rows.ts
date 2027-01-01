@@ -15,7 +15,6 @@ export function checkHeaderRows(rows: readonly Row[], report: Report): void {
  * The names of the rows below the delimiter row. Section 3.5, Formulas, says
  * how a name is written, and that no other row has it and no column. A row
  * may have one without a formula.
- * The specification does not say this yet.
  */
 export function readRowNames(rows: readonly Row[], columnNames: Names, report: Report): Names {
   const named = rows.map(({ line, attrs }) => ({ line, name: attrs?.name }));

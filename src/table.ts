@@ -16,8 +16,8 @@ import type { Block, Directive, Table } from "./tree.ts";
  * such directive as tables without formulas.
  *
  * A `column` line that is not directly in a `table` directive is a directive
- * like any other, and so is an inline directive with one of the two names.
- * The specification does not say this yet.
+ * like any other, and so is an inline directive with one of the two names
+ * (section 3.1).
  */
 export function readTables(blocks: readonly Block[], report: Report): void {
   const inDirectives = new Set<Block>();
@@ -54,7 +54,6 @@ export function readTableDirective(directive: Directive, report: Report): void {
  * Checks a table that is in no `table` directive. No row of it has a formula
  * (section 3.5, Formulas), and that is the error on a header row too. A `name`
  * is an attribute like any other there.
- * The specification does not say this yet.
  */
 export function checkTableOutsideDirective({ head, rows }: Table, report: Report): void {
   for (const { line, attrs = {} } of [...head, ...rows]) {
@@ -69,9 +68,8 @@ export function checkTableOutsideDirective({ head, rows }: Table, report: Report
  * is reported.
  *
  * What is wrong with a `column` line is `bad-column` on that line, also where
- * it stands and what it holds. A container directive with nothing in it is as
- * good as a leaf directive.
- * The specification does not say this yet.
+ * it stands and what it holds (section 3.5). A container directive with nothing
+ * in it is as good as a leaf directive (section 3.1).
  */
 function readParts(
   directive: Directive,
@@ -134,7 +132,6 @@ const A_COLUMN_HOLDS_NOTHING =
 /**
  * Section 3.5 says which numbers the `header-columns` can be. Anything else is
  * `bad-table`.
- * The specification does not say this yet.
  */
 function checkHeaderColumns(directive: Directive, table: Table, report: Report): void {
   const count = directive.attrs?.["header-columns"] ?? "0";
@@ -147,10 +144,9 @@ function checkHeaderColumns(directive: Directive, table: Table, report: Report):
 }
 
 /**
- * The columns of the table by its `column` lines. With a line too many or too
- * few, nobody can say which line is that of which column. That is one error,
- * `bad-column`, on the first of them.
- * The specification does not say this yet.
+ * The columns of the table by its `column` lines (section 3.5). With a line too
+ * many or too few, nobody can say which line is that of which column. That is
+ * one error, `bad-column`, on the first of them.
  */
 function columnsOfTable(columns: Column[], table: Table, report: Report): Column[] {
   const [first] = columns;

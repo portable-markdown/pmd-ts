@@ -6,8 +6,7 @@ export function isDigits(text: string): boolean {
 /**
  * Whether a text is a whole number from 0 in its shortest form, with no zero
  * before another digit. The numbers in the attributes of a `table` directive
- * and of its `column` lines are written so.
- * The specification does not say this yet.
+ * and of its `column` lines are written so (section 3.5).
  */
 export function isWholeNumber(text: string): boolean {
   return isDigits(text) && (text === "0" || !text.startsWith("0"));

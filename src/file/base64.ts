@@ -58,9 +58,9 @@ export function decodeBase64(text: string): Uint8Array | NotBase64 {
 
 /**
  * Whether the last character before the padding has bits that make no byte
- * and are not zero. RFC 4648 has encoders write zeros there (section 3.5 of
- * it). So `QQ==` is the byte of `A`, and `QR==` is no base64.
- * The specification does not say this yet.
+ * and are not zero. They have to be zeros (section 2.2), as encoders write
+ * them by section 3.5 of RFC 4648. So `QQ==` is the byte of `A`, and `QR==` is
+ * no base64.
  */
 function hasBitsLeft(bits: number, digits: number): boolean {
   const left = ((4 - (digits % 4)) % 4) * 2;

@@ -21,7 +21,7 @@ export interface WrittenRow {
  *
  * The attribute block of the row is the first one after the end of a cell that
  * goes to the end of the line, and a pipe in it is no pipe of the row. The pipe
- * that starts a row ends no cell. The specification does not say this yet.
+ * that starts a row ends no cell.
  */
 export function readRow(content: string): WrittenRow {
   const cells: string[] = [];
@@ -45,7 +45,6 @@ export function readRow(content: string): WrittenRow {
  * The next pipe that may end a cell. A pipe straight after a backslash is one
  * of the text (section 3.1, Tables), and so it is after two backslashes: the
  * first of them is no escape of the second here.
- * The specification does not say this yet.
  */
 function nextPipe(content: string, from: number): number {
   let at = content.indexOf("|", from);

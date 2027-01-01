@@ -76,10 +76,9 @@ function checkDirectives(directives: Parts["directives"], report: Report): void 
 }
 
 /**
- * Whether a block of the section is a comment. A `comment` directive that is
- * in the content of another one is none: it has no meaning there, as it has
- * none in the body.
- * The specification does not say this yet.
+ * Whether a block of the section is a comment (section 2.4). A `comment`
+ * directive that is in the content of another one is none: it has no meaning
+ * there, as it has none in the body.
  */
 function isComment(block: Block): block is Directive {
   return block.type === "directive" && block.name === "comment";
@@ -97,7 +96,6 @@ function byId(comments: readonly Directive[]): Map<string, Directive> {
 /**
  * The innermost block that starts on each line of the body, counted from 1
  * (section 2.4). A list item is no block, and neither is a row of a table.
- * The specification does not say this yet.
  */
 function byLine({ parts, firstLine }: Content): Map<number, Block> {
   // A block comes before those in it, so the last one on a line is the innermost.
@@ -105,11 +103,9 @@ function byLine({ parts, firstLine }: Content): Map<number, Block> {
 }
 
 /**
- * Checks the attributes of a comment (section 2.4). An empty `by` names
- * nobody, and an empty `quote` is no passage, so both are errors. A comment
- * that says nothing is none, and neither is an attribute that has no meaning
- * or a circle of replies.
- * The specification does not say this yet.
+ * Checks the attributes of a comment (section 2.4). A comment that says
+ * nothing is no error, and neither is an attribute that has no meaning.
+ * Replies may go in a circle. The specification does not say this yet.
  */
 function checkComment(comment: Directive, known: Known, bad: (message: string) => void): void {
   const { by, date, at, quote, re } = comment.attrs ?? {};
@@ -179,7 +175,6 @@ function checkQuotes(block: Block, quotes: readonly Quote[], report: Report): vo
  * block can have no quote. Between two cells of a table is a line feed, which
  * no quote has, so none is found across them. A `table` directive can have no
  * quote: the table in it starts on a line of its own.
- * The specification does not say this yet.
  */
 function quotableText(block: Block): string | undefined {
   if (block.type === "paragraph" || block.type === "heading") return textOf(block.content);

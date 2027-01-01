@@ -5,7 +5,6 @@ import { quoted } from "../quoted.ts";
  * (section 2.1): two or three letters, then any number of parts of one to
  * eight letters or digits, each after a hyphen. The letters are A to Z and a
  * to z, and the digits 0 to 9.
- * The specification does not say this yet.
  */
 export function isLanguageTag(text: string): boolean {
   const [language = "", ...parts] = text.split("-");

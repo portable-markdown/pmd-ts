@@ -9,7 +9,6 @@ interface ParagraphLine {
    * paragraph without the marks of what holds it is none (section 3.1, Lines
    * that go on), and neither is one of three colons or more. Straight above a
    * delimiter row, it leaves that row without a table.
-   * The specification does not say this yet.
    */
   mayBeRow: boolean;
 }

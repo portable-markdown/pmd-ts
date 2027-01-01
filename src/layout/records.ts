@@ -3,9 +3,9 @@ import { isLanguageTag } from "../file/language.ts";
 import { quoted } from "../quoted.ts";
 
 /**
- * How many digits a number in a record has at most, whatever it counts, so
- * that every language can hold it.
- * The specification does not say this yet.
+ * How many digits a number in a record has at most (section 10.1 of
+ * `LAYOUT.md`), so that every language can hold it. The value of a feature has
+ * a limit of its own.
  */
 const MAXIMAL_DIGITS = 15;
 
@@ -28,7 +28,6 @@ const PLACE: Kind = {
 /**
  * A number of units for a width, a height or the size of a font. It can be
  * zero, and it is not below zero.
- * The specification does not say this yet.
  */
 const LENGTH: Kind = {
   isWritten: isNumber,
@@ -38,7 +37,6 @@ const LENGTH: Kind = {
 /**
  * Which one of several it is: a face, a heading, a comment or a cell. It is
  * written as a number of units is.
- * The specification does not say this yet.
  */
 const COUNT: Kind = {
   isWritten: isNumber,
@@ -49,7 +47,6 @@ const COUNT: Kind = {
  * An id, a name, a value, a target, an asset and the label of a page are words
  * as those of a text are. Only U+0020 is a space, and any other character may
  * stand in a word as it is.
- * The specification does not say this yet.
  */
 const WORD: Kind = {
   // With every `\s` and `\\` taken out, a backslash that is left starts neither.
@@ -146,7 +143,6 @@ export function isNameOfRecord(name: string): boolean {
  * What is wrong with how a record is written, if anything is. A `choice` with
  * an empty value has no record, since a word has at least one character. The
  * width and the height of a page are above zero.
- * The specification does not say this yet.
  */
 export function problemOfRecord(record: string): string | undefined {
   if (record === "") return "A layout section has no empty lines.";

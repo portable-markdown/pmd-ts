@@ -113,8 +113,8 @@ function readTargets(targets: string, row: number, grid: Grid, wrong: Wrong): nu
 
 /**
  * What is wrong with a column that a `for` names, if anything is, for the end
- * of a sentence. A column that is not of numbers is `bad-formula` too.
- * The specification does not say this yet.
+ * of a sentence. It is a column of numbers (section 3.5, Formulas), and the
+ * error is `bad-formula` if it is not. The specification does not say this yet.
  */
 function problemOfTarget(name: string, row: number, grid: Grid): string | undefined {
   const column = grid.columnNames.places.get(name);
@@ -143,8 +143,8 @@ function hasItsCells(formula: Formula, owner: Owner, grid: Grid, wrong: Wrong): 
 
 /**
  * What is wrong with a cell that a formula names, if anything is. A cell in a
- * column that is not of numbers is `bad-formula` like one that is not there.
- * The specification does not say this yet.
+ * column that is not of numbers is `bad-formula` like one that is not there
+ * (section 3.5, Formulas).
  */
 function problemOf(cell: CellName, owner: Owner, grid: Grid): string | undefined {
   const { columns, columnNames, rowNames } = grid;

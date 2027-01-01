@@ -9,7 +9,6 @@ const TIME = /^T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:Z|[+-](?:[01]\d|2[0-3]):[0-5
  * zone, as in `2026-10-05T14:30:00Z` or `2026-10-05T14:30:00+02:00`. A time is
  * written as in these two and in no other way: with its seconds and without a
  * fraction of one, up to 23:59:59, and a zone is up to 23:59 from UTC.
- * The specification does not say this yet.
  */
 export function isDate(text: string): boolean {
   const day = text.slice(0, 10);
@@ -19,8 +18,7 @@ export function isDate(text: string): boolean {
 
 /**
  * The calendar is the Gregorian one for every year, also for those before it
- * was made, and it has a year 0000.
- * The specification does not say this yet.
+ * was made, and it has a year 0000 (section 2.1).
  */
 function isDay(text: string): boolean {
   if (!DAY.test(text)) return false;

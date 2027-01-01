@@ -119,10 +119,9 @@ function readType(
 
 /**
  * Reports what is only for numbers on the line of a column that has another
- * type or none. That is one error, and it is `bad-formula` if a formula is
- * there. The type is what is most likely wrong, so that nothing is said about
- * the cells of the column, and the formula is not read.
- * The specification does not say this yet.
+ * type or none (section 3.5). That is one error, and it is `bad-formula` if a
+ * formula is there. The type is what is most likely wrong, so that nothing is
+ * said about the cells of the column, and the formula is not read.
  */
 function checkForNumbers(column: Column, attrs: Record<string, string>, report: Report): void {
   const keys = OF_NUMBERS.filter((key) => attrs[key] !== undefined);

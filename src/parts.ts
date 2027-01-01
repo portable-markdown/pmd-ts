@@ -74,8 +74,8 @@ function addRow(row: Row, parts: Parts): void {
  * is `line`, which is that of the block or the row.
  *
  * The alternative text of an image is only text, so the rules of section 4 do
- * not hold for a link, an id or a field that is written in it.
- * The specification does not say this yet.
+ * not hold for a link, an id or a field that is written in it (section 3.3,
+ * Images).
  */
 function addInlines(content: readonly Inline[], line: number, parts: Parts): void {
   for (const inline of content) {

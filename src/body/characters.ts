@@ -151,7 +151,11 @@ function readFoldings(): Map<number, string> {
   return read;
 }
 
-/** The text by the full case folding of Unicode, so that case makes no difference. */
+/**
+ * The text by the full case folding of Unicode (section 3.1, Definitions), so
+ * that case makes no difference. It is that of Unicode 16.0.0, like the classes
+ * of characters above. The specification does not say this yet.
+ */
 export function foldCase(text: string): string {
   foldings ??= readFoldings();
   let folded = "";

@@ -54,9 +54,8 @@ function mistakeInImage(target: string, assets: ReadonlySet<string>): Mistake {
 
 /**
  * The target of a link is an asset, an id of the body or an address with a
- * scheme (section 4). The id is all that follows the `#`, as it is written:
- * nothing in it is decoded, and `#` alone names an id that nothing has.
- * The specification does not say this yet.
+ * scheme (section 4). The id is all that follows the `#`. No `%` in it is
+ * decoded, and `#` alone names an id that nothing has.
  */
 function mistakeInLink(
   target: string,
@@ -83,10 +82,9 @@ function mistakeInAsset(target: string, assets: ReadonlySet<string>): Mistake {
 }
 
 /**
- * Whether a target starts with a URL scheme and a colon. A scheme is what RFC
- * 3986 says in its section 3.1, so one letter is enough, and nothing is asked
- * of what follows the colon.
- * The specification does not say this yet.
+ * Whether a target starts with a URL scheme and a colon (section 4). A scheme
+ * is what RFC 3986 says in its section 3.1, so one letter is enough, and
+ * nothing is asked of what follows the colon.
  */
 function hasScheme(target: string): boolean {
   const colon = target.indexOf(":");

@@ -22,9 +22,9 @@ type Open =
 
 /**
  * Puts the inlines of a text together, from its start to its end. In an image
- * only their text is kept, which is its alternative text: that of code, of
- * directives and of other images too, a space for a line end, and nothing of
- * HTML. The specification does not say this yet.
+ * only their text is kept, which is its alternative text (section 3.3, Images):
+ * that of code, of directives and of other images too, a space for a line end,
+ * and nothing of HTML.
  */
 export class ContentBuilder {
   #content: Inline[];
@@ -57,9 +57,9 @@ export class ContentBuilder {
 
   /**
    * Starts an element. `opening` and `closing` are the marks around it as they
-   * are written, with the target of a link. If the element is nested too deep,
-   * they are text, its content is of the element around it, and this gives
-   * `false`. The specification does not say this yet.
+   * are written, with the target of a link. If the element is nested too deep
+   * (section 5), they are text, its content is of the element around it, and
+   * this gives `false`.
    */
   open(element: Element, opening: string, closing: string): boolean {
     if (this.#depth === deepestNesting) {

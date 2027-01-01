@@ -77,7 +77,7 @@ export function readDefinitions(paragraph: string, line: number, into: Definitio
 
 /**
  * A name such as `^1` is one like any other, so that a footnote of one word is
- * a definition, as in CommonMark. The specification does not say this yet.
+ * a definition (section 3.6).
  */
 function readDefinition(
   text: string,

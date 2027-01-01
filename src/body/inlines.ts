@@ -174,7 +174,6 @@ class InlineReader {
    * The spaces before a line end are of no text (section 3.3, Line ends), and
    * neither are the tabs there. Two spaces or more make a hard break if they
    * stand straight before the line end, with no tab after them.
-   * The specification does not say this yet.
    */
   #readLineEnd(): void {
     let end = this.#at;
@@ -393,8 +392,8 @@ function buildOpening(opening: Opening, content: ContentBuilder): void {
   lineOf.set(inline, line);
   if (inline.type === "image") content.openImage(inline);
   else if (!content.open(inline, written, closing)) return;
-  // A link in the text of an image names its definition as well, and one that is
-  // nested too deep names none. The specification does not say this yet.
+  // A link in the text of an image names its definition as well (section 3.3,
+  // Images). One that is nested too deep is text (section 5) and names none.
   if (holds.type !== "directive" && holds.definition !== undefined) holds.definition.isUsed = true;
 }
 

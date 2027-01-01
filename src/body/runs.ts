@@ -31,7 +31,6 @@ export interface Run {
  * Whether a run opens or closes something, by the characters on both sides of
  * it (section 3.3, Emphasis). They are the ones that are written: beside
  * `&nbsp;` stands a `;` or an `&`, and no space.
- * The specification does not say this yet.
  */
 function readSides(text: string, start: number, end: number): Pick<Run, "canOpen" | "canClose"> {
   const before = characterBefore(text, start);

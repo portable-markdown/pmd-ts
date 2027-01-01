@@ -180,8 +180,7 @@ export function startsWithColons(content: string): boolean {
 
 /**
  * Whether the line closes a directive: three or more colons and nothing else
- * (section 3.1). Spaces and tabs may follow them.
- * The specification does not say this yet.
+ * (section 3.1, Directives). Spaces and tabs may follow them.
  */
 export function closesDirective(content: string): boolean {
   return startsWithColons(content) && isBlankFrom(content, runLength(content, 0));
@@ -197,7 +196,6 @@ export function isTwoColons(content: string): boolean {
  * before `%PMD:` is there so that the line is no section marker (section 3.1,
  * Code blocks). The line is what the marks of a quote or a list item and the
  * indentation of the block leave of it, though none could be a marker then.
- * The specification does not say this yet.
  */
 export function readCodeLine(line: string): string {
   if (line[0] !== "\\") return line;

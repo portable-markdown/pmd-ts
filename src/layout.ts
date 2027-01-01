@@ -27,7 +27,6 @@ type Wrong = (line: number, message: string) => void;
  * written as section 10.1 says and stands where it can be read, and that the
  * faces and the images are there. What section 10.2 says beyond that is for a
  * program that lays the document out and compares.
- * The specification does not say this yet.
  */
 export function checkLayout(
   text: string,
@@ -98,11 +97,10 @@ class Layout {
   }
 
   /**
-   * Checks what takes all the records to know. A layout has at least one page,
-   * and with none the error is on the line of the marker. Records before the
-   * first page are one error, and so is a face or an asset that is missing,
-   * however many records name it.
-   * The specification does not say this yet.
+   * Checks what takes all the records to know. A layout has at least one page
+   * (section 10.1), and with none the error is on the line of the marker.
+   * Records before the first page are one error, and so is a face or an asset
+   * that is missing, however many records name it.
    */
   end(markerLine: number, assets: readonly Asset[]): void {
     if (!this.hasPage) {

@@ -15,7 +15,6 @@ export interface Entry {
  * written in the same way (section 2.3). Every line is one, so an empty line
  * is an error too. A line that is none is reported under `code`, and is left
  * out. An entry with a wrong value is kept.
- * The specification does not say this yet.
  */
 export function readEntries(
   section: Section | undefined,
@@ -36,8 +35,7 @@ export function readEntries(
 /**
  * The entry on a line, or what is wrong with the line. The key is all that
  * comes before the first colon, and the value all that follows it, so there
- * can be no space before the colon and none has to follow it.
- * The specification does not say this yet.
+ * can be no space before the colon and none has to follow it (section 2.1).
  */
 function readEntry(text: string): { key: string; value: string } | string {
   const colon = text.indexOf(":");
@@ -63,9 +61,9 @@ export function isKey(text: string): boolean {
 }
 
 /**
- * A value is trimmed of the spaces and the tabs at its start and its end, and
- * of no other character that some program counts as white space.
- * The specification does not say this yet.
+ * A value is trimmed of the spaces and the tabs at its start and its end
+ * (section 2.1), and of no other character that some program counts as white
+ * space.
  */
 function trimmed(text: string): string {
   let start = 0;

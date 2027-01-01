@@ -35,7 +35,7 @@ export interface Item extends Common {
   width: number;
   /**
    * Whether nothing stands in the item yet, not even a box, or a definition,
-   * which is no block. The specification does not say this yet.
+   * which is no block (section 3.1).
    */
   isEmpty: boolean;
 }

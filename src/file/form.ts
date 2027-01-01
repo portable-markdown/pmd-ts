@@ -36,7 +36,6 @@ export function isField(name: string): name is Kind {
  * The form fields of a body by their names, checked by sections 3.4 and 4.
  * Only an inline directive is a field: a block directive with one of the
  * three names has no meaning.
- * The specification does not say this yet.
  */
 export function readFields(directives: Parts["directives"], report: Report): Map<string, Field> {
   const fields = new Map<string, Field>();
@@ -49,11 +48,10 @@ export function readFields(directives: Parts["directives"], report: Report): Map
 }
 
 /**
- * Adds a field, and says what is wrong with it. Brackets with nothing in them
- * are no content. An empty value of a choice is none, since no entry of the
- * form section can name it. No entry can name one with a space at its start or
- * its end either, but that is no error.
- * The specification does not say this yet.
+ * Adds a field, and says what is wrong with it (sections 3.4 and 4). Brackets
+ * with nothing in them are no content. An empty value of a choice is an error,
+ * and no entry of the form section could name it. No entry can name one with a
+ * space at its start or its end either, but that is no error.
  */
 function addField(
   kind: Kind,

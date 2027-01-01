@@ -121,8 +121,8 @@ class Reader {
 
   /**
    * Operands with operators between them, which are worked out from left to
-   * right. That decides which values there are in the middle of a formula.
-   * The specification does not say this yet.
+   * right (section 3.5). That decides which values there are in the middle of a
+   * formula.
    */
   private operations(
     operators: readonly Operator[],
@@ -231,7 +231,6 @@ class Reader {
    * What is in a bracket or after a minus sign, which nest only so deep
    * (section 5). They are counted together, and the brackets of a function are
    * brackets like any others.
-   * The specification does not say this yet.
    */
   private nested(read: () => Expression | undefined): Expression | undefined {
     if (this.depth === MAXIMAL_DEPTH) {
@@ -266,7 +265,6 @@ class Reader {
    * Goes past the spaces between two parts of the formula (section 3.5). They
    * may stand before the first part and after the last one too, and a tab is
    * no space.
-   * The specification does not say this yet.
    */
   private skipSpaces(): void {
     this.run((character) => character === " ");
@@ -356,8 +354,7 @@ function workOut(expression: Expression, surroundings: Surroundings): Value {
 /**
  * What two values give. Every part of a formula is worked out, so that it does
  * not matter which of the two comes first: a number too large is an error of
- * the formula, also if the other side has no value.
- * The specification does not say this yet.
+ * the formula, also if the other side has no value (section 3.5).
  */
 function operation(operator: Operator, left: Value, right: Value): Value {
   if (left === "too-large" || right === "too-large") return "too-large";
@@ -377,17 +374,17 @@ function operation(operator: Operator, left: Value, right: Value): Value {
 
 /**
  * What `round` gives. It is a value like any other and held to the limits of
- * one. Its digits are not counted, as they are for what a cell has to hold.
- * The specification does not say this yet.
+ * one (section 3.5). Its digits are not counted, as they are for what a cell
+ * has to hold.
  */
 function roundedTo(value: Fraction, decimals: number): Value {
   return inUnits(roundedUnits(value, decimals), decimals);
 }
 
 /**
- * What a function gives for the cells of `above`. A sum is one value: what it
- * comes to on the way is none, so that the order of the rows does not matter.
- * The specification does not say this yet.
+ * What a function gives for the cells of `above` (section 3.5). A sum is one
+ * value: what it comes to on the way is none, so that the order of the rows
+ * does not matter.
  */
 function summaryOf(summary: Summary, above: Above | "unknown"): Value {
   if (above === "unknown") return above;

@@ -7,7 +7,6 @@ import { quoted } from "../quoted.ts";
  * ids of the body. Brackets with nothing in them are no content, and an empty
  * `of` names an id that nothing has. Only an inline directive is a page
  * reference: a block directive with the name `page` has no meaning.
- * The specification does not say this yet.
  */
 export function checkPageReferences(
   directives: Parts["directives"],

@@ -21,7 +21,7 @@ export interface Destination {
 
 /**
  * The target with the title that is written after it. A title with nothing in
- * it is none. The specification does not say this yet.
+ * it is none (section 3.3, Titles).
  */
 export function withTitle(target: string, title: string): Destination {
   return title === "" ? { target } : { target, title };
@@ -90,8 +90,8 @@ export function readTitle(source: string, start: number): Found | undefined {
 /**
  * Reads the target and the title in parentheses that follow the text of a
  * link or an image. The opening parenthesis is at `at`. A tab or a line end
- * parts the title from the target as a space does, and spaces, tabs and a line
- * end may stand after the title. The specification does not say this yet.
+ * parts the title from the target as a space does (section 3.3, Titles), and
+ * spaces, tabs and a line end may stand after the title, as in CommonMark.
  */
 export function readDestination(
   source: string,
@@ -114,8 +114,7 @@ export function readDestination(
  * Reads the name in brackets at `at`, as it stands in a definition and after
  * the text of a link. A bracket in it has a backslash before it (section 3.1,
  * Definitions). Brackets that hold only spaces or too many characters are no
- * name: `[a][ ]` is the link `[a]`, and text after it.
- * The specification does not say this yet.
+ * name: `[a][ ]` is the link `[a]`, and text after it (sections 3.3 and 5).
  */
 export function readBracketedName(source: string, at: number): Found | undefined {
   if (source[at] !== "[") return undefined;
@@ -145,7 +144,6 @@ function countCharacters(text: string): number {
  * The name in the one form that all its spellings share: the case of its
  * letters and the spaces between its words say nothing (section 3.1,
  * Definitions), and neither do the spaces at its ends.
- * The specification does not say this yet.
  */
 export function sharedForm(name: string): string {
   const words: string[] = [];
