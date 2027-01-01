@@ -92,12 +92,16 @@ function checkAttributes({ line, id, attrs = {} }: Directive, wrong: Wrong, repo
   }
 }
 
-function readType({ type = "text", decimals = "0" }: Record<string, string>, wrong: Wrong): Holds {
+function readType(
+  { type = "text", decimals = "0", unit }: Record<string, string>,
+  wrong: Wrong,
+): Holds {
   switch (type) {
     case "text":
     case "date":
       return { type };
     case "number":
+      if (unit === "") wrong("The `unit` of a column is what its numbers measure, and not empty.");
       if (isWholeNumber(decimals) && Number(decimals) <= MOST_DECIMALS) {
         return { type, decimals: Number(decimals) };
       }

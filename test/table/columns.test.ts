@@ -135,10 +135,19 @@ describe("what is only for a column of numbers", () => {
   });
 });
 
-test("a unit is any text", () => {
-  for (const unit of ["EUR", "kg", "%", "m/s2", ""]) {
+test("a unit is any text that is not empty", () => {
+  for (const unit of ["EUR", "kg", "%", "m/s2", " "]) {
     expect(errorsWith({ type: "number", unit }), unit).toEqual([]);
   }
+  expect(errorsWith({ type: "number", unit: "" })).toEqual(["2 bad-column"]);
+  // On a column of another type it is one error, whatever it says.
+  expect(errorsWith({ unit: "" })).toEqual(["2 bad-column"]);
+  expect(errorsWith({ type: "money", unit: "" })).toEqual(["2 bad-column"]);
+});
+
+test("a column without a unit that can be read has its cells checked all the same", () => {
+  const columns = [{ name: "net", type: "number", unit: "", is: "2 * 3" }];
+  expect(errorsIn({ columns, rows: ["7"] })).toEqual(["2 bad-column", "5 wrong-value"]);
 });
 
 test("the messages say how it is written", () => {
