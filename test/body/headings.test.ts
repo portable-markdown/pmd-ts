@@ -102,9 +102,19 @@ describe("the attribute block of a heading", () => {
     expect(blocksOf("a {#c}", "b", "---")).toEqual([heading(1, 2, "a {#c}", soft, "b")]);
   });
 
-  test("starts after a space", () => {
+  test("starts after a space or a tab", () => {
+    for (const line of ["# a {#b}", "# a\t{#b}", "# a \t {#b}", "# a #\t{#b}"]) {
+      expect(blocksOf(line), line).toEqual([having(heading(1, 1, "a"), { id: "b" })]);
+    }
+    expect(blocksOf("a\t{#b}", "===")).toEqual([having(heading(1, 1, "a"), { id: "b" })]);
     expect(blocksOf("# a{#b}")).toEqual([heading(1, 1, "a{#b}")]);
     expect(blocksOf("# a \\{#b}")).toEqual([heading(1, 1, "a {#b}")]);
+  });
+
+  test("is text where it has the last line of the heading to itself", () => {
+    for (const line of ["{#b}", "  {#b}", "\t{#b}"]) {
+      expect(blocksOf("a", line, "==="), line).toEqual([heading(1, 1, "a", soft, "{#b}")]);
+    }
   });
 
   test("may be all that the heading has", () => {

@@ -32,14 +32,13 @@ interface HeadingText {
 
 /**
  * Takes the attribute block from the end of the last line of a heading. The
- * block starts after a space, or as the first character of the heading
- * (section 3.2). Neither a tab nor a line end counts as that space, so that a
- * block with the last line of a longer heading to itself is text.
- * The specification does not say this yet.
+ * block starts after a space or a tab, or as the first character of the
+ * heading. A line end does not count as that space, so that a block with the
+ * last line of a longer heading to itself is text (section 3.2).
  */
 export function readHeadingAttributes(line: string, isWholeHeading: boolean): HeadingText {
   for (let brace = line.indexOf("{"); brace !== -1; brace = line.indexOf("{", brace + 1)) {
-    const mayStart = brace === 0 ? isWholeHeading : line[brace - 1] === " ";
+    const mayStart = brace === 0 ? isWholeHeading : isSpaceOrTab(line.charCodeAt(brace - 1));
     const attributes = mayStart ? readLastAttributes(line, brace) : undefined;
     if (attributes !== undefined) return { text: trimEnd(line.slice(0, brace)), attributes };
   }
