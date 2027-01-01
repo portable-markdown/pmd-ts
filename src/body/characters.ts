@@ -78,9 +78,11 @@ function isIn(ranges: readonly number[], character: number): boolean {
   let high = ranges.length / 2;
   while (low < high) {
     const middle = (low + high) >> 1;
-    if (character < (ranges[2 * middle] ?? 0)) high = middle;
-    else if (character > (ranges[2 * middle + 1] ?? 0)) low = middle + 1;
-    else return true;
+    const first = ranges[2 * middle] ?? 0;
+    const last = ranges[2 * middle + 1] ?? 0;
+    if (character >= first && character <= last) return true;
+    if (character < first) high = middle;
+    else low = middle + 1;
   }
   return false;
 }

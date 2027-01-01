@@ -54,6 +54,12 @@ describe("the characters of Unicode 16.0.0", () => {
     );
   });
 
+  test("that come after the end of a text are in no class", () => {
+    for (const isIn of [isWhitespace, isPunctuation, isLetterOrDigit]) {
+      expect(isIn("a".charCodeAt(1)), isIn.name).toBe(false);
+    }
+  });
+
   test("that are new in version 16.0.0 are among them", () => {
     // The letters and digits of Garay, and the Cyrillic letter tje.
     expect([0x10d40, 0x10d50, 0x1c89].map(isLetterOrDigit)).toEqual([true, true, true]);
