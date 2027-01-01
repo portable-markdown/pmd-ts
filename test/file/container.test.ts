@@ -115,10 +115,21 @@ describe("sections (section 2)", () => {
     expect("form" in few || "comments" in few).toBe(false);
   });
 
-  test("a signature marker can stand alone, since nothing of the section is interpreted", () => {
+  test("a signature marker can stand alone, since its arguments may be left out", () => {
     const source = markers("meta", "body", "signature", "end");
     expect(errorsIn(source)).toEqual([]);
     expect(read(source).signature).toEqual({ arguments: "", text: "" });
+  });
+
+  test("it has one space before each argument, and nothing after the last", () => {
+    const errorsFor = (marker: string) => errorsIn(markers("meta", "body", marker, "end"));
+    for (const given of ["", " a", " a b c"]) {
+      expect(errorsFor(`signature${given}`), given).toEqual([]);
+    }
+    for (const given of [" ", "  ", "  a", " a ", " a  b", "\t", "\ta"]) {
+      expect(errorsFor(`signature${given}`), given).toEqual(["4 bad-marker"]);
+    }
+    expect(read(markers("meta", "body", "signature a b", "end")).signature?.arguments).toBe("a b");
   });
 
   test("a marker starts a section wherever its line is, and only at the start of a line", () => {

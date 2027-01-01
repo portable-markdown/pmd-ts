@@ -45,8 +45,8 @@ export interface Reading {
   /** The lines of the layout section, in the same way. */
   layout?: string;
   /**
-   * What follows `%PMD:signature` on its line, and the lines of the section,
-   * in the same way. Version 0.1 gives them no meaning.
+   * What follows `%PMD:signature` and a space on its line, and the lines of
+   * the section, in the same way. Version 0.1 gives them no meaning.
    */
   signature?: { arguments: string; text: string };
   /** The bytes of the asset with this id, if there is one and it decodes. */
@@ -119,7 +119,7 @@ function readSections(
     ...(style && { style: contentOf(style) }),
     ...(layout && { layout: contentOf(layout) }),
     ...(signature && {
-      signature: { arguments: signature.arguments ?? "", text: contentOf(signature) },
+      signature: { arguments: signature.rest.slice(1), text: contentOf(signature) },
     }),
     bytes(id) {
       const file = filesById.get(id);

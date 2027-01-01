@@ -4,8 +4,11 @@ import { quoted } from "../quoted.ts";
 /** A section of a file: a marker, and the lines up to the next one (section 2). */
 export interface Section {
   name: string;
-  /** What follows the name on the line of the marker, after a space. */
-  arguments?: string;
+  /**
+   * What follows the name on the line of the marker, from the space or the tab
+   * that ends the name. It is empty if the marker is the name alone.
+   */
+  rest: string;
   /** The line of the marker. */
   line: number;
   /** The lines after the marker, each with the line feed that ends it. */
@@ -24,11 +27,7 @@ const ORDER = ["meta", "body", "style", "asset", "layout", "form", "comments", "
 /** The sections that a file starts with. It cannot be without either of them (section 2). */
 const FIRST = ["meta", "body"];
 
-/**
- * The sections whose markers say more than a name. That of the signature can
- * stand alone, since nothing in the section is interpreted.
- * The specification does not say this yet.
- */
+/** The sections whose markers can say more than a name (section 2). */
 const WITH_ARGUMENTS = ["asset", "signature"];
 
 /**
@@ -39,6 +38,16 @@ const WITH_ARGUMENTS = ["asset", "signature"];
  */
 export function contentOf({ text }: Section): string {
   return text.endsWith("\n") ? text.slice(0, -1) : text;
+}
+
+/**
+ * The arguments of a marker, which has one space before each of them and
+ * nothing after the last (section 2). It has none if it is a name alone, and
+ * nobody can tell them if it is written in any other way.
+ */
+export function argumentsOf({ rest }: Section): string[] | undefined {
+  const [before, ...given] = rest.split(" ");
+  return before === "" && !given.includes("") ? given : undefined;
 }
 
 /**
@@ -101,22 +110,20 @@ export function splitSections(source: string): Section[] {
     line += countLineFeeds(source, start, next);
     start = next;
     const end = endOfLine(source, start);
-    const [name, given] = splitMarker(source.slice(start + MARKER.length, end));
+    const [name, rest] = splitMarker(source.slice(start + MARKER.length, end));
     next = name === "end" ? source.length : nextMarker(source, end);
-    const section = { name, line, text: source.slice(end + 1, next) };
-    sections.push(given === undefined ? section : { ...section, arguments: given });
+    sections.push({ name, rest, line, text: source.slice(end + 1, next) });
   }
   return sections;
 }
 
 /**
- * The name in a marker, and what follows it after a space. A tab ends the name
- * too, so that the error is about what follows and not about an unknown section.
+ * The name in a marker, and what follows it. A tab ends the name as a space
+ * does, so that the error is about what follows and not about an unknown section.
  */
-function splitMarker(marker: string): [name: string, given?: string] {
+function splitMarker(marker: string): [name: string, rest: string] {
   const end = marker.search(/[ \t]/);
-  if (end === -1) return [marker];
-  return [marker.slice(0, end), marker.slice(marker[end] === " " ? end + 1 : end)];
+  return end === -1 ? [marker, ""] : [marker.slice(0, end), marker.slice(end)];
 }
 
 /** Where the next line starts that is a marker, or where the source ends. */
@@ -157,23 +164,30 @@ export function checkSections(source: string, sections: readonly Section[], repo
 }
 
 /**
- * Checks that each marker has a name of section 2, and nothing after the name
- * where the section takes no arguments, not even a space.
- * The specification does not say this yet.
+ * Checks that each marker is written as section 2 shows it: one of its names,
+ * and nothing after the name where the section takes no arguments, not even a
+ * space. What the marker of an asset needs is checked with the asset.
  */
 function checkMarkers(sections: readonly Section[], report: Report): void {
-  for (const { name, line, arguments: given } of sections) {
+  for (const section of sections) {
+    const { name, line, rest } = section;
     if (!ORDER.includes(name)) {
       report(
         line,
         "unknown-section",
         `There is no section ${quoted(name)}: a line that begins with \`${MARKER}\` starts one of ${ORDER.join(", ")}.`,
       );
-    } else if (given !== undefined && !WITH_ARGUMENTS.includes(name)) {
+    } else if (rest !== "" && !WITH_ARGUMENTS.includes(name)) {
       report(
         line,
         "bad-marker",
         `Nothing follows \`${MARKER}${name}\` on its line, not even a space or a tab.`,
+      );
+    } else if (name === "signature" && !argumentsOf(section)) {
+      report(
+        line,
+        "bad-marker",
+        `The marker \`${MARKER}signature\` has one space before each of its arguments and nothing after the last, not even a space.`,
       );
     }
   }

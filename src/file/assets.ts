@@ -1,7 +1,7 @@
 import type { Report } from "../problem.ts";
 import type { Asset } from "../tree.ts";
 import { decodeBase64 } from "./base64.ts";
-import { contentOf, type Section } from "./container.ts";
+import { argumentsOf, contentOf, type Section } from "./container.ts";
 import { quoted } from "../quoted.ts";
 import { encodeUtf8 } from "./utf8.ts";
 
@@ -54,14 +54,13 @@ export function readAssets(sections: readonly Section[], report: Report): Assets
 /**
  * What the marker `%PMD:asset <id> <media-type> <encoding>` says (section 2.2),
  * if it can be told. It has one space before each part and nothing after the
- * last one.
- * The specification does not say this yet.
+ * last one (section 2).
  */
 function readMarker(section: Section, report: Report): Asset | undefined {
   const bad = (message: string) => report(section.line, "bad-asset", message);
-  const parts = section.arguments?.split(" ") ?? [];
+  const parts = argumentsOf(section) ?? [];
   const [id = "", mediaType = "", encoding = ""] = parts;
-  if (parts.length !== 3 || parts.some((part) => part === "" || part.includes("\t"))) {
+  if (parts.length !== 3 || parts.some((part) => part.includes("\t"))) {
     bad(
       "The marker of an asset is `%PMD:asset <id> <media-type> <encoding>`, with one space before each part and nothing after the last.",
     );
@@ -87,7 +86,7 @@ function readMarker(section: Section, report: Report): Asset | undefined {
  * media type. The encoding is not known, and nothing asks for it.
  */
 function guessedFrom(section: Section): Asset {
-  const words = (section.arguments ?? "").split(/[ \t]/).filter((word) => word !== "");
+  const words = section.rest.split(/[ \t]/).filter((word) => word !== "");
   const [id = "", mediaType = ""] = words;
   return { id, mediaType, encoding: "utf8", line: section.line };
 }
