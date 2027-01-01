@@ -3,11 +3,10 @@ import type { Parts } from "../parts.ts";
 import { quoted } from "../quoted.ts";
 
 /**
- * How the target of an asset starts (section 4). It is written in small letters
- * only: `ASSET:` is a scheme like any other.
- * The specification does not say this yet.
+ * How the target of an asset starts. The case of its letters does not count, as
+ * in every scheme, but in the id after it the case does (section 2.2).
  */
-const ASSET = "asset:";
+const ASSET = /^asset:/i;
 
 /** What is wrong with a target. */
 type Mistake = { code: Code; message: string } | undefined;
@@ -46,7 +45,7 @@ function once(look: (target: string) => Mistake): (target: string) => Mistake {
  * The specification does not say this yet.
  */
 function mistakeInImage(target: string, assets: ReadonlySet<string>): Mistake {
-  if (target.startsWith(ASSET)) return mistakeInAsset(target, assets);
+  if (ASSET.test(target)) return mistakeInAsset(target, assets);
   return {
     code: "external-image",
     message: `The target of an image is \`asset:<id>\`, for an asset of the file, and not ${quoted(target)}.`,
@@ -64,7 +63,7 @@ function mistakeInLink(
   assets: ReadonlySet<string>,
   ids: ReadonlySet<string>,
 ): Mistake {
-  if (target.startsWith(ASSET)) return mistakeInAsset(target, assets);
+  if (ASSET.test(target)) return mistakeInAsset(target, assets);
   if (target.startsWith("#")) {
     const id = target.slice(1);
     if (ids.has(id)) return undefined;
@@ -78,7 +77,7 @@ function mistakeInLink(
 }
 
 function mistakeInAsset(target: string, assets: ReadonlySet<string>): Mistake {
-  const id = target.slice(ASSET.length);
+  const id = target.replace(ASSET, "");
   if (assets.has(id)) return undefined;
   return { code: "unknown-asset", message: `The file has no asset with the id ${quoted(id)}.` };
 }

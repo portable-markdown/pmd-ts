@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { read } from "../../src/index.ts";
 import { errorsIn, fileWith, messagesIn } from "./files.ts";
 
 /** The errors of a file with this body, which starts on line 4, and with an asset `logo`. */
@@ -114,7 +115,7 @@ describe("images and assets (section 4)", () => {
     expect(errorsInBody("![Logo][l]\n\n[l]: asset:logo\n")).toEqual([]);
   });
 
-  test.each(["https://example.com/a.png", "logo", "#logo", "", "data:image/png,x", "Asset:logo"])(
+  test.each(["https://example.com/a.png", "logo", "#logo", "", "data:image/png,x", "asset"])(
     "an image cannot have the target %j",
     (target) => {
       expect(errorsInBody(`# {#logo}\n\n![x](${target})\n`)).toEqual(["6 external-image"]);
@@ -132,6 +133,23 @@ describe("images and assets (section 4)", () => {
     expect(errorsInBody("![x](asset:Logo)\n")).toEqual(["4 unknown-asset"]);
     expect(errorsInBody("[x](asset:logo)\n")).toEqual([]);
     expect(errorsInBody("[x](asset:chart)\n")).toEqual(["4 unknown-asset"]);
+  });
+
+  test("the case of the letters counts in the id of an asset, and not in `asset:`", () => {
+    for (const target of ["ASSET:logo", "Asset:logo", "asseT:logo"]) {
+      expect(errorsInBody(`![x](${target}) [x](${target})\n`), target).toEqual([]);
+    }
+    expect(errorsInBody("![x](ASSET:Logo)\n[x](ASSET:Logo)\n")).toEqual([
+      "4 unknown-asset",
+      "5 unknown-asset",
+    ]);
+    expect(read(fileWith({ body: "[x](ASSET:a)\n" })).document?.body).toEqual([
+      {
+        type: "paragraph",
+        line: 4,
+        content: [{ type: "link", target: "ASSET:a", content: [{ type: "text", text: "x" }] }],
+      },
+    ]);
   });
 
   test("a link around an image and an image in a cell are looked at too", () => {
@@ -158,7 +176,7 @@ describe("links (section 4)", () => {
     "HTTP://example.org",
     "a+b-c.1:x",
     "x:",
-    "ASSET:logo",
+    "assets:logo",
   ])("%s has a scheme", (target) => {
     expect(errorsInBody(`[x](${target})\n`)).toEqual([]);
   });
