@@ -57,6 +57,9 @@ export interface Reading {
 export function read(source: string | Uint8Array): Reading {
   const problems: Problem[] = [];
   const report: Report = (line, code, message) => {
+    // A line can have the same fault a million times, and it is told once.
+    const last = problems.at(-1);
+    if (last?.line === line && last.message === message) return;
     problems.push({ line, code, message });
   };
   const written = typeof source === "string" ? source : decodeUtf8(source, report);
