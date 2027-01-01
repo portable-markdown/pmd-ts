@@ -1,10 +1,4 @@
-import {
-  foldingToMore,
-  foldingToOne,
-  lettersAndDigits,
-  punctuation,
-  spaces,
-} from "../data/unicode.ts";
+import { foldingToMore, foldingToOne, punctuation, spaces, unseen } from "../data/unicode.ts";
 
 // Characters are looked at by their numbers. The number at a place past the
 // end of a text is NaN, which is in none of the classes below.
@@ -62,14 +56,16 @@ export function isPunctuation(character: number): boolean {
 }
 
 /**
- * A letter or a digit, after which a colon starts no directive (section 3.3).
- * It is a character with the property Alphabetic or of a general category N.
- * The specification does not say this yet.
+ * A letter or a digit of any script (section 3.2): a character that can be seen
+ * and is no punctuation and no symbol. So an accent that is a character of its
+ * own is one, and so is a character that Unicode 16.0.0 does not have.
  */
 export function isLetterOrDigit(character: number): boolean {
-  return character < 0x80
-    ? isAsciiLetter(character) || isAsciiDigit(character)
-    : isIn(lettersAndDigits, character);
+  return (
+    isAsciiLetter(character) ||
+    isAsciiDigit(character) ||
+    (character > 0x7f && !isIn(punctuation, character) && !isIn(unseen, character))
+  );
 }
 
 /** Looks for a character in a table of ranges, which are in order. */

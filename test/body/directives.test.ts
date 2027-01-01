@@ -392,6 +392,7 @@ describe("an inline directive", () => {
       "é:b[c]",
       "字:b[c]",
       "कि:b[c]",
+      "e\u{301}:b[c]",
       "²:b[c]",
       "Ⅷ:b[c]",
       "::b[c]",
@@ -402,6 +403,12 @@ describe("an inline directive", () => {
   });
 
   test("starts straight after anything else", () => {
+    for (const before of ["(", "_", "€", "Ⓐ", "😀", "\u{a0}", "\u{200b}"]) {
+      expect(inlinesOf(`${before}:b[c]`), before).toEqual([
+        { type: "text", text: before },
+        named("b", {}, "c"),
+      ]);
+    }
     expect(inlinesOf("(:a[b])_:c[d]")).toEqual([
       { type: "text", text: "(" },
       named("a", {}, "b"),

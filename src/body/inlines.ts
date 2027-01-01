@@ -251,8 +251,8 @@ class InlineReader {
 
   /**
    * A colon that comes after a letter, a digit or a colon starts no directive
-   * (section 3.3, Inline directives). What comes before it is the character that
-   * is written: after `&#97;` it is a `;`. The specification does not say this yet.
+   * (section 3.3, Inline directives). What comes before it is the character in
+   * the file: after `&#97;` it is a `;`.
    */
   #readColon(): void {
     const colon = this.#at;

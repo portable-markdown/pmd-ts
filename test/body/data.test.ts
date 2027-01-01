@@ -29,7 +29,7 @@ function expectClass(isIn: (character: number) => boolean, inside: string, outsi
 
 describe("the characters of Unicode 16.0.0", () => {
   // The numbers are the totals of the categories in `DerivedGeneralCategory.txt`, and
-  // that of the property Alphabetic in `DerivedCoreProperties.txt`.
+  // that of the property Default_Ignorable_Code_Point in `DerivedCoreProperties.txt`.
   test("that are whitespace are the 17 of Zs, a tab, a line end and a form feed", () => {
     expect(count(isWhitespace)).toBe(17 + 3);
     expectClass(
@@ -44,14 +44,21 @@ describe("the characters of Unicode 16.0.0", () => {
     expectClass(isPunctuation, "!$+_`~¿«»‿—「±€´©😀", "a1 é字²Ⅷ\u{ad}\u{301}\u{200d}");
   });
 
-  test("that are letters or digits are Alphabetic or of the categories N", () => {
-    // The 236 of Nl are Alphabetic as well, but none of the 760 of Nd and the 915 of No.
-    expect(count(isLetterOrDigit)).toBe(142_759 + 760 + 915);
+  test("that are letters or digits are all that are of no other class and can be seen", () => {
+    // The others are of the category Cc, of the three categories Z, of P or S, or ignorable.
+    const others = 65 + 19 + (855 + 8514) + 4174;
+    expect(count(isLetterOrDigit)).toBe(0x110000 - others);
     expectClass(
       isLetterOrDigit,
-      "aZ09éßǅʰ字ㄱ٣²Ⅷ½Ⓐ\u{903}\u{93f}\u{345}\u{10400}",
-      "_-\u{301}\u{94d}\u{200d}😀©\u{a0} ",
+      // Accents are among them, and so is a character that is not assigned.
+      "aZ09éßǅʰ字ㄱ٣²Ⅷ½\u{301}\u{345}\u{903}\u{93f}\u{94d}\u{10400}\u{378}",
+      "_-:.'Ⓐ😀©€ \t\n\u{85}\u{a0}\u{2028}\u{3000}",
     );
+  });
+
+  test("that are ignorable are no letters, though a few are of the category Lo", () => {
+    expectClass(isLetterOrDigit, "", "\u{115f}\u{3164}\u{ffa0}\u{ad}\u{200b}\u{200d}\u{fe0f}");
+    expectClass(isLetterOrDigit, "", "\u{200e}\u{61c}\u{2066}\u{feff}\u{e0001}\u{e0100}\u{e0fff}");
   });
 
   test("that come after the end of a text are in no class", () => {

@@ -133,9 +133,12 @@ export const punctuation: readonly number[] = [
 ${numbers(rangesOf(linesOf(categories, /^[PS]/)))}
 ];
 
-/** The characters with the property Alphabetic, and those of the general categories N. */
-export const lettersAndDigits: readonly number[] = [
-${numbers(rangesOf([...linesOf(properties, /^Alphabetic$/), ...linesOf(categories, /^N/)]))}
+/**
+ * The characters that cannot be seen: those of the general categories Cc and Z,
+ * and those with the property Default_Ignorable_Code_Point.
+ */
+export const unseen: readonly number[] = [
+${numbers(rangesOf([...linesOf(categories, /^(Cc|Z.)$/), ...linesOf(properties, /^Default_Ignorable_Code_Point$/)]))}
 ];
 
 /**
