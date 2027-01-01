@@ -88,9 +88,12 @@ describe("a directive", () => {
   });
 
   test("is closed by nothing but colons, and at least three of them", () => {
-    for (const line of ["::", ": : :", ":: :"]) {
+    for (const line of [": : :", ":: :"]) {
       expect(problemsOf("::: note", line), line).toEqual(["1 unclosed-directive"]);
     }
+    const lines = ["::: note", "::", ":::"];
+    expect(blocksOf(...lines)).toEqual([directive(1, "note", paragraph(2, "::"))]);
+    expect(problemsOf(...lines)).toEqual(["2 bad-directive"]);
   });
 
   test("ends a list, a quote and a table that are in it where it is closed", () => {
@@ -274,6 +277,35 @@ describe("the line that was to close a badly written directive", () => {
   });
 });
 
+describe("a line of two colons and nothing else", () => {
+  test("is an error, and text", () => {
+    for (const line of ["::", ":: \t", "   ::"]) {
+      expect(blocksOf(line), line).toEqual([paragraph(1, "::")]);
+      expect(problemsOf(line), line).toEqual(["1 bad-directive"]);
+    }
+    expect(blocksOf("a", "::", "b")).toEqual([paragraph(1, "a", soft, "::", soft, "b")]);
+    expect(problemsOf("a", "::", "b")).toEqual(["2 bad-directive"]);
+  });
+
+  test("is one error in a quote, in a list item and under a table", () => {
+    expect(problemsOf("> ::")).toEqual(["1 bad-directive"]);
+    expect(problemsOf("- ::", "  ::")).toEqual(["1 bad-directive", "2 bad-directive"]);
+    const lines = ["| a |", "|---|", "::", "b"];
+    expect(problemsOf(...lines)).toEqual(["3 bad-directive"]);
+    expect(blocksOf(...lines).slice(1)).toEqual([paragraph(3, "::", soft, "b")]);
+  });
+
+  test("is no error where a line of three is none", () => {
+    expect(problemsOf("a", "    ::", "", "    ::")).toEqual([]);
+    expect(problemsOf("```", "::", "```")).toEqual([]);
+    expect(problemsOf("- [ ] ::", "", "\\::")).toEqual([]);
+  });
+
+  test("is not the closing line of a badly written directive", () => {
+    expect(problemsOf("::: Note", "::", ":::")).toEqual(["1 bad-directive", "2 bad-directive"]);
+  });
+});
+
 describe("a leaf directive", () => {
   test("is one line with two colons, and holds nothing", () => {
     expect(blocksOf(":: page-break", "a", ":: b {.c}", ":: d")).toEqual([
@@ -285,16 +317,30 @@ describe("a leaf directive", () => {
     expect(problemsOf(":: page-break")).toEqual([]);
   });
 
-  test("has a space or a tab after its colons, and needs none before its attribute block", () => {
-    expect(blocksOf("::note")).toEqual([paragraph(1, "::note")]);
-    expect(blocksOf("::note{.x}")).toEqual([paragraph(1, "::note{.x}")]);
-    for (const line of [":: note{.x}", "::\tnote{.x}", "::  note  {.x} "]) {
+  test("needs no space before its name and before its attribute block", () => {
+    expect(blocksOf("::note", "a", "::note")).toEqual([
+      directive(1, "note"),
+      paragraph(2, "a"),
+      directive(3, "note"),
+    ]);
+    for (const line of ["::note{.x}", ":: note{.x}", "::\tnote{.x}", "::  note  {.x} "]) {
       expect(blocksOf(line), line).toEqual([having(directive(1, "note"), { classes: ["x"] })]);
+      expect(problemsOf(line), line).toEqual([]);
     }
   });
 
   test("is text without an error if it is written wrongly", () => {
-    for (const line of [":: Note", ":: note words", ":: note {=}", ":: {.x}", "::", "::note"]) {
+    for (const line of [
+      ":: Note",
+      "::Note",
+      "::1",
+      ":: note words",
+      "::note[b]",
+      "::note::",
+      ":: note {=}",
+      ":: {.x}",
+      ":: :",
+    ]) {
       expect(blocksOf("a", line), line).toEqual([paragraph(1, "a", soft, line)]);
       expect(problemsOf("a", line), line).toEqual([]);
     }

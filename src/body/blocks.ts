@@ -33,6 +33,7 @@ import {
   closesFence,
   headingLevel,
   isRule,
+  isTwoColons,
   readBox,
   readCodeLine,
   readDirectiveLine,
@@ -189,7 +190,7 @@ export class BlockReader {
   }
 
   /**
-   * Reads a line of three colons or more as text. It goes on with a paragraph
+   * Reads a line of colons that is an error as text. It goes on with a paragraph
    * straight above it and starts one anywhere else: it is no row of a table,
    * and it is in no quote and no list item that it lacks the marks of.
    */
@@ -373,11 +374,20 @@ export class BlockReader {
   /**
    * Reads a line of three colons or more that opens no directive and has none
    * to close: a directive around the quote or the list item that the line is
-   * in is not closed by it. The line is an error, and it is text. A line of two
-   * colons that is no leaf directive is text without an error.
-   * The specification does not say this yet.
+   * in is not closed by it. The line is an error, and it is text. So is a line
+   * of two colons and nothing else. Any other line of two colons that is no
+   * leaf directive is text without an error (section 3.1, Directives).
    */
   #readBadDirective(line: Line, place: Place, content: string): Started {
+    if (isTwoColons(content)) {
+      this.#report(
+        line.number,
+        "bad-directive",
+        "Two colons alone close nothing: three or more close a directive, and two come before the name of one with no content, as in `:: page-break`. Write `\\::` for colons that are text.",
+      );
+      this.#readColons(line, place);
+      return "leaf";
+    }
     if (!startsWithColons(content)) return undefined;
     if (!closesDirective(content)) {
       this.#report(

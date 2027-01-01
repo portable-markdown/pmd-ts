@@ -142,15 +142,13 @@ interface DirectiveLine {
 /**
  * Three colons or more open a directive, and two are a leaf directive. Spaces
  * and tabs may stand after the colons, before the attribute block and at the
- * end, and only after two colons there has to be one.
- * The specification does not say this yet.
+ * end, and none has to (section 3.1, Directives).
  */
 export function readDirectiveLine(content: string): DirectiveLine | undefined {
   if (!content.startsWith("::")) return undefined;
   const colons = runLength(content, 0);
   const isLeaf = colons === 2;
   const nameStart = skipSpaces(content, colons);
-  if (isLeaf && nameStart === colons) return undefined;
   const nameEnd = endOfDirectiveName(content, nameStart);
   if (nameEnd === undefined) return undefined;
   const name = content.slice(nameStart, nameEnd);
@@ -180,6 +178,11 @@ export function startsWithColons(content: string): boolean {
  */
 export function closesDirective(content: string): boolean {
   return startsWithColons(content) && isBlankFrom(content, runLength(content, 0));
+}
+
+/** Whether the line is two colons and nothing else, which closes nothing (section 3.1, Directives). */
+export function isTwoColons(content: string): boolean {
+  return content[0] === ":" && runLength(content, 0) === 2 && isBlankFrom(content, 2);
 }
 
 /**
