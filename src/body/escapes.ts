@@ -65,6 +65,25 @@ function characterOf(number: number): string {
   return isCharacter ? String.fromCodePoint(number) : "\u{fffd}";
 }
 
+/**
+ * Reads the characters by name and by number in an address, where a backslash
+ * is a character like any other.
+ */
+export function readEntities(source: string): string {
+  let text = "";
+  let start = 0;
+  let at = source.indexOf("&");
+  while (at !== -1) {
+    const entity = readEntity(source, at);
+    if (entity !== undefined) {
+      text += source.slice(start, at) + entity.text;
+      start = entity.end;
+    }
+    at = source.indexOf("&", entity?.end ?? at + 1);
+  }
+  return text + source.slice(start);
+}
+
 /** Whether a backslash at `at` takes the meaning from the character after it. */
 export function isEscape(source: string, at: number): boolean {
   return source[at] === "\\" && isAsciiPunctuation(source.charCodeAt(at + 1));

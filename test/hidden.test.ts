@@ -446,6 +446,12 @@ describe("one place with hidden text is one error", () => {
     expect(linesInBoth(`![${byNumber}](#a)\n![${byNumber}](#a)\n`)).toEqual([1, 2]);
   });
 
+  test("on the line of the block, if an address has it by its number", () => {
+    // It is the text and the target of its link, and one place in the file.
+    expect(linesInBoth(`a\n<bc:${byNumber}>`)).toEqual([1]);
+    expect(linesInBoth(`a\n<bc:&#8;>\n[b](c:${byNumber})`)).toEqual([1, 3]);
+  });
+
   test("and another place in the same block is another error", () => {
     const four = "&#x200B;".repeat(4);
     expect(linesInBoth(`a${three}b\nc${four}d${three}e`)).toEqual([1, 2, 1]);

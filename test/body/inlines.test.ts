@@ -212,6 +212,23 @@ describe("a character by name or by number", () => {
       inlines(titled(link("b&c", "a"), '"'), " ", codeSpan("&amp;")),
     );
   });
+
+  test("is read in an address, for its text and its target", () => {
+    const address = (text: string) => [link(text, text)];
+    expect(inlinesOf("<https://example.org/?a=1&amp;b=2>")).toEqual(
+      address("https://example.org/?a=1&b=2"),
+    );
+    expect(inlinesOf("<ab:&#38;&#x26;&nGt;>")).toEqual(address("ab:&&\u{226b}\u{20d2}"));
+    // Once, and a backslash is a character of the address.
+    expect(inlinesOf("<ab:&amp;amp;\\&amp;>")).toEqual(address("ab:&amp;\\&"));
+    expect(inlinesOf("<ab:&amp&a;&#;&>")).toEqual(address("ab:&amp&a;&#;&"));
+  });
+
+  test("is read in an address after the address is found", () => {
+    expect(inlinesOf("<ab:c&#32;&gt;&#10;d>")).toEqual([link("ab:c >\nd", "ab:c >\nd")]);
+    expect(inlinesOf("<ab&colon;c> &lt;ab:c>")).toEqual(inlines("<ab:c> <ab:c>"));
+    expect(inlinesOf("<a&amp;b@c.d>")).toEqual(inlines("<a&b@c.d>"));
+  });
 });
 
 describe("a link", () => {
@@ -227,9 +244,7 @@ describe("a link", () => {
     expect(inlinesOf("<name@example.org>")).toEqual([
       link("mailto:name@example.org", "name@example.org"),
     ]);
-    expect(inlinesOf("<a+b.c-d:*&amp;*\\*>")).toEqual([
-      link("a+b.c-d:*&amp;*\\*", "a+b.c-d:*&amp;*\\*"),
-    ]);
+    expect(inlinesOf("<a+b.c-d:*&*\\*>")).toEqual([link("a+b.c-d:*&*\\*", "a+b.c-d:*&*\\*")]);
   });
 
   test("is no address by anything else", () => {

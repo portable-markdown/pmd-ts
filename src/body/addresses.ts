@@ -1,19 +1,24 @@
 import { isAsciiDigit, isAsciiLetter, isControl } from "./characters.ts";
+import { readEntities } from "./escapes.ts";
 
-/** An address between `<` and `>`: its target, and where it ends. */
+/** An address between `<` and `>`: its text, its target, and where it ends. */
 interface Address {
   text: string;
   target: string;
   end: number;
 }
 
-/** Reads the address that starts with the `<` at `at`, by CommonMark's autolinks. */
+/**
+ * Reads the address that starts with the `<` at `at`, by CommonMark's autolinks.
+ * It is found by what is written, and a character by name or by number in it is
+ * read after that (section 3.3).
+ */
 export function readAddress(source: string, at: number): Address | undefined {
   const start = at + 1;
   const endAsUri = endOfUri(source, start);
   const end = endAsUri ?? endOfEmail(source, start);
   if (end === undefined || source[end] !== ">") return undefined;
-  const text = source.slice(start, end);
+  const text = readEntities(source.slice(start, end));
   const target = endAsUri === undefined ? `mailto:${text}` : text;
   return { text, target, end: end + 1 };
 }

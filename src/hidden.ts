@@ -131,10 +131,20 @@ function checkLinks(links: Parts["links"], check: Check): void {
   };
   for (const { part, line } of links) {
     const owner = part.type === "link" ? "a link" : "an image";
-    checkOnce(part.target, line, `The target of ${owner}`);
+    if (!isAddress(part)) checkOnce(part.target, line, `The target of ${owner}`);
     if (part.title !== undefined) checkOnce(part.title, line, `The title of ${owner}`);
     if (part.type === "image") check(part.alt, line, `The alternative text of ${owner}`);
   }
+}
+
+/**
+ * Whether the target is the text of the link too, as it is in an address
+ * between `<` and `>`. Both are one place, which is checked with the text.
+ */
+function isAddress(part: Parts["links"][number]["part"]): boolean {
+  if (part.type !== "link" || part.content.length !== 1) return false;
+  const [text] = part.content;
+  return text?.type === "text" && text.text === part.target;
 }
 
 function messageFor(place: string, { count, kind }: Stretch): string {
