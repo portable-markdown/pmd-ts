@@ -2,7 +2,7 @@
 
 Portable Markdown (PMD) is a document format in one text file: Markdown with tables, forms and comments, and with the styles, the images and the fonts of the document in the same file. This package reads a `.pmd` file. It gives the tree of the document, and every error in it.
 
-It reads version 0.1 of the format as [`SPEC.md`](spec/SPEC.md) describes it, and it was [written from that text](#written-from-the-specification), not from another program. It is TypeScript that uses no other package, and nothing of what it runs in but `TextDecoder`, so it runs in a browser as well as on a server.
+It reads version 0.1 of the format as [`SPEC.md`](https://github.com/portable-markdown/spec/blob/main/SPEC.md) describes it, and it was [written from that text](#written-from-the-specification), not from another program. It is TypeScript that uses no other package, and nothing of what it runs in but `TextDecoder`, so it runs in a browser as well as on a server.
 
 ## Getting it
 
@@ -66,7 +66,7 @@ line 11, relative-link: The target `plan.pmd` is neither a place in the body, su
 | `style`, `layout` | The text of these sections, if the file has them. The line feed that ends the last line is not in it. |
 | `signature` | The arguments and the text of the signature section, if the file has one. The text ends in the same way. |
 
-An error has a `line`, counted from 1, a `code` such as `unknown-asset`, and a `message` for the author of the file. The codes are those of [section 4 of the specification](spec/SPEC.md#4-validity), with a few more for a file whose sections are not in order.
+An error has a `line`, counted from 1, a `code` such as `unknown-asset`, and a `message` for the author of the file. The codes are those of [section 4 of the specification](https://github.com/portable-markdown/spec/blob/main/SPEC.md#4-validity), with a few more for a file whose sections are not in order.
 
 ## The tree
 
